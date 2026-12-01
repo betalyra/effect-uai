@@ -87,20 +87,20 @@ resume: a dropped live session is a new one.
 
 The devices, as Effect streams. Each owns its device and audio graph
 through its scope, so interrupting the fiber releases the microphone or
-camera, and the AudioWorklets ship inline (no worklet files to serve):
+camera:
 
 ```ts
 import * as Media from "@effect-uai/ui/Media"
 
 // Record at the rate the server declared on its `up` channel.
-Media.mic({ sampleRate: channel.sampleRate }).pipe(
+Media.mic({ sampleRate: channel.sampleRate, worklet: MIC_WORKLET }).pipe(
   Stream.runForEach((bytes) => send(Frame.media(MIC, bytes))),
 )
 
 Media.camera({ source: "camera", fps: 1, maxSide: 768, preview: videoEl }) // JPEG stills
 Media.level(micFrames) // RMS per frame, for meters and gates
 
-const player = yield * Media.pcmPlayer({ sampleRate: 24000 }) // scoped
+const player = yield * Media.pcmPlayer({ sampleRate: 24000, worklet: PLAYER_WORKLET }) // scoped
 yield * player.push(bytes) // queue 16-bit PCM
 yield * player.clear // a stopped reply: drop what is queued
 yield * player.played // ms heard since the last clear or reset
@@ -108,6 +108,30 @@ yield * player.played // ms heard since the last clear or reset
 
 `Media` is browser only and not in the package index; import the
 subpath. It is the only part of the package that touches the DOM.
+
+**The worklets are files your app serves.** The mic and the player run in
+AudioWorklets, which the browser loads by URL. The package ships them as
+`@effect-uai/ui/worklets/mic` and `@effect-uai/ui/worklets/player`; how
+they get a URL is your build's choice:
+
+```ts
+// Vite
+import MIC_WORKLET from "@effect-uai/ui/worklets/mic?url"
+
+// any server: serve the file and pass its path
+HttpRouter.add(
+  "GET",
+  "/worklets/mic.mjs",
+  HttpServerResponse.file(fileURLToPath(import.meta.resolve("@effect-uai/ui/worklets/mic")), {
+    contentType: "text/javascript",
+  }),
+)
+const MIC_WORKLET = "/worklets/mic.mjs"
+```
+
+For your own audio graph (another device, an analyser, your own worklet),
+`mic` and `pcmPlayer` are built from parts you can use directly:
+`loadWorklet`, `micNode` / `framesFrom`, `playerNode` / `playerFrom`.
 
 ## Speech on the server: projections
 

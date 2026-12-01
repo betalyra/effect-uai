@@ -453,7 +453,7 @@ Ordered so that each phase is independently shippable.
 | --- | ---------------------------------------------------------------------------------- | ---------------------------- |
 | 1   | Phases 1, 2, 2b, 4 and 7: the core capability, fal, Gemini Omni, docs              | this file                    |
 | 2   | The tv-station and the `@effect-uai/ui` work for streaming media and live sessions | [ui-media.md](./ui-media.md) |
-| 3   | Phase 6 (the CLI recipes)                                                          | this file                    |
+| 3   | Phase 6 (the CLI recipes): dropped for now (2026-12-01), an alternative is open    | this file                    |
 | -   | Phase 5 (direct provider packages): on demand only                                 | this file                    |
 
 Reprioritized 2026-11-17: the ui work comes next, the direct packages
@@ -781,6 +781,9 @@ version, each independently shippable:
    state rather than an HTTP error, so backoff reads the task.
 
 ## Phase 6: the remaining recipes
+
+**Dropped for now (2026-12-01).** None of the recipes below will be built;
+an alternative is still to be decided. Kept for reference.
 
 PR 2, in the order you ranked them. `basic-video-generation` (submit,
 persist the ref, watch, read; `--ref` resumes) shipped early with PR 1 as

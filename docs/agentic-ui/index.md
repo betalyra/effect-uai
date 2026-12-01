@@ -120,6 +120,44 @@ A tool the contract doesn't list still arrives, as a `Content.Value` (an image
 arrives as a `Content.Image`). A listed tool whose payload doesn't decode fails
 the stream: that's a contract bug, not data.
 
+### Stored chats and schema changes
+
+A stored `Thread` decodes with the contract's current schemas, strictly. Give
+an output a new required field and every chat holding an older result of that
+tool fails to load. Changing a schema you persist is a migration, and it
+belongs to the tool's schema:
+
+```ts
+// a new field: old results decode with a default
+outputSchema: Schema.Struct({
+  price: Schema.Number,
+  currency: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("USD"))),
+})
+
+// a new shape: the old one decodes into it, the new one is what gets saved
+outputSchema: Schema.Union([
+  QuoteV2,
+  QuoteV1.pipe(
+    Schema.decodeTo(
+      QuoteV2,
+      SchemaTransformation.transform({
+        decode: (v) => ({ ...v, currency: "USD" }),
+        encode: ({ price }) => ({ price }),
+      }),
+    ),
+  ),
+])
+```
+
+Keep inputs simple: `inputSchema` is the JSON Schema the model sees, so a
+union of old and new shapes shows the model both. Add optional or defaulted
+fields there, and reshape stored inputs with a one-off job over your rows
+instead (decode with the old schema, save with the new one).
+
+To catch a forgotten migration before your users do, keep a few stored chats
+as fixtures and decode them with `Schema.decodeUnknownEffect(ChatUi.Thread)` in
+a test.
+
 ## Approvals
 
 When your loop stops on a call that needs a human, it ends the run with

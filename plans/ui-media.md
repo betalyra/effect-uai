@@ -357,6 +357,15 @@ server (voice-loop's f32le conversion) and `Media` (U3).
    - Found on the way: tool fibers forked with `forkScoped` inside a
      stream leaked `Scope` into the stream's requirements; they fork into
      the session's own scope (`Effect.forkIn`).
+   - After review (2026-11-30): the worklets no longer ship inline as
+     code strings in a Blob URL. They are typed modules over tested DSP
+     (`internal/audio.ts`), built to `@effect-uai/ui/worklets/{mic,player}`;
+     `mic` and `pcmPlayer` take the URL as `worklet`, and how the file
+     gets one is the app's build (the recipes serve it on a route).
+     `loadWorklet`, `micNode` / `framesFrom` and `playerNode` /
+     `playerFrom` are exported for custom graphs. The recipe clients run
+     their devices as one scoped Effect per connection. Not yet re-verified
+     in a browser.
 
 4. **Later**: storyboard and image-edit clients, TTS alignment and
    `heardText`, live resume.

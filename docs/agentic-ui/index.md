@@ -254,7 +254,9 @@ WebSocket.
 
 - [Next.js](/agentic-ui/nextjs/): keep `useChat`, or move to this package.
 - [TanStack Start](/agentic-ui/tanstack-start/): a server route and React atoms.
-- [FoldKit](/agentic-ui/foldkit/): Effect on both ends, the chat as a fold in
-  your Model.
+- [Effect UI](/agentic-ui/effect-ui/): Effect on both ends, the chat as a fold
+  in your Model and an answer as a Command.
+- [FoldKit](/agentic-ui/foldkit/): the same with FoldKit 0.x, which Effect UI
+  continues.
 - No framework: [Direct chat](/recipes/direct-chat/) and
   [Durable chat](/recipes/durable-chat/) are plain DOM.

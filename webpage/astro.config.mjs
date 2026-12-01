@@ -204,6 +204,7 @@ export default defineConfig({
               items: [
                 { label: "Next.js", slug: "agentic-ui/nextjs" },
                 { label: "TanStack Start", slug: "agentic-ui/tanstack-start" },
+                { label: "Effect UI", slug: "agentic-ui/effect-ui" },
                 { label: "FoldKit", slug: "agentic-ui/foldkit" },
               ],
             },

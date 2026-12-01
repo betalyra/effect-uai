@@ -113,7 +113,7 @@ fallback, see the [docs](#docs--learn) or the
 | [`@effect-uai/telegram`](./packages/providers/telegram)                 | Telegram `Messenger`: your agent as a bot over the Bot API. DMs, group mentions and commands in, streamed HTML replies, media and reactions out. Long-polling, no SDK.                                                                                                                                                                      |
 | [`@effect-uai/discord`](./packages/providers/discord)                   | Discord `Messenger`: one gateway websocket plus the v10 REST API. DMs, mentions, threads and buttons in, streamed markdown replies, media and reactions out. No discord.js.                                                                                                                                                                 |
 | [`@effect-uai/slack`](./packages/providers/slack)                       | Slack `Messenger`: Socket Mode plus the Web API. Mentions, DMs, slash commands and buttons in, streamed markdown replies in a thread, files and reactions out. No Bolt.                                                                                                                                                                     |
-| [`@effect-uai/ui`](./packages/ui)                                       | Agentic UI: a resumable run-event protocol, projection from your loop, and client folds and Effect atoms that turn it into typed state for any framework (React, FoldKit, plain DOM).                                                                                                                                                       |
+| [`@effect-uai/ui`](./packages/ui)                                       | Agentic UI: a resumable run-event protocol, projection from your loop, and client folds and Effect atoms that turn it into typed state for any framework (React, Effect UI, FoldKit, plain DOM).                                                                                                                                            |
 | [`@effect-uai/ai-sdk`](./packages/compat/ai-sdk)                        | Vercel AI SDK compatibility: render a `TurnEvent` stream as a `useChat` UI Message Stream.                                                                                                                                                                                                                                                  |
 
 Each provider is its own package - edge / browser builds only pull in
@@ -159,7 +159,7 @@ what you actually use.
 ├── docs/                      # Source for the docs site (concepts, recipes, providers)
 ├── webpage/                   # Astro/Starlight site that renders docs/
 ├── skills/                    # Agent skills that teach a coding agent this library
-├── examples/                  # Standalone apps (Next.js, TanStack Start, FoldKit); installed on their own
+├── examples/                  # Standalone apps (Next.js, TanStack Start, Effect UI, FoldKit); installed on their own
 └── integration-tests/         # Live-system smoke tests; run manually, not part of CI
 ```
 

@@ -136,8 +136,10 @@ The page and the server talk over one
   cut short. On a stopped reply the page clears its player, so the
   voice stops at once.
 
-No config route and no worklet files: the formats travel on the stream,
-and `@effect-uai/ui/Media` ships its worklets inline.
+No config route: the formats travel on the stream. The server serves
+the two `@effect-uai/ui` worklets (`/worklets/mic.mjs`,
+`/worklets/player.mjs`), and the page passes those paths to `Media.mic`
+and `Media.pcmPlayer`.
 
 ## What This Generalizes To
 

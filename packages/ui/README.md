@@ -54,8 +54,8 @@ Client:
   `@effect/atom-react`, plain JS with `AtomRegistry.subscribe`.
 
 The `direct-chat` and `durable-chat` recipes are a server and a page each;
-`examples/tanstack-start-chat` and `examples/foldkit-chat` are framework apps
-with typed tools.
+`examples/tanstack-start-chat`, `examples/effect-ui-chat` and
+`examples/foldkit-chat` are framework apps with typed tools.
 
 ## Install
 

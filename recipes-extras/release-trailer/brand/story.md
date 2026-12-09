@@ -46,7 +46,7 @@ sceptical of hype, and impressed by code that is short and obviously right.
   server turns an agent's run into one typed stream; the browser folds that
   stream into plain state any framework can render. State and streams, not
   components.
-- **Effect UI** (`@effect/ui`) is the Effect team's new UI framework. Not
+- **Effect UI** (`effect/ui`) is the Effect team's new UI framework, part of Effect itself since 4.2. Not
   ours. effect-uai works with it natively: `@effect-uai/ui`'s state drops
   straight into an Effect UI component, so a whole agent app is Effect from
   the server to the screen.

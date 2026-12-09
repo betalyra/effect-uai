@@ -13,9 +13,9 @@
     "@effect-uai/core": "link:../../packages/core",
     "@effect-uai/responses": "link:../../packages/providers/responses",
     "@effect-uai/ui": "link:../../packages/ui",
-    "@effect/platform-browser": "4.1.7",
-    "@effect/platform-node": "4.1.7",
-    "effect": "link:../../node_modules/.pnpm/effect@4.1.7/node_modules/effect",
+    "@effect/platform-browser": "4.2.1",
+    "@effect/platform-node": "4.2.1",
+    "effect": "link:../../node_modules/.pnpm/effect@4.2.1/node_modules/effect",
     "foldkit": "0.170.0"
   },
   "devDependencies": {

@@ -38,7 +38,7 @@ const transcripts = micFrames.pipe(
 
 The recipe UI renders `partial` events as tentative text and `final`
 events as committed transcript lines. `recipe.ts` is provider-agnostic;
-`run.ts` chooses OpenAI Realtime or ElevenLabs.
+`run.ts` chooses OpenAI Realtime, ElevenLabs or Inworld.
 
 ## Run it
 
@@ -48,6 +48,9 @@ OPENAI_API_KEY=sk-... pnpm tsx recipes/streaming-transcription/run.ts
 
 # ElevenLabs Scribe v2 Realtime (16 kHz pcm16)
 ELEVENLABS_API_KEY=... pnpm tsx recipes/streaming-transcription/run.ts --provider elevenlabs
+
+# Inworld STT (16 kHz pcm16)
+INWORLD_API_KEY=... pnpm tsx recipes/streaming-transcription/run.ts --provider inworld
 ```
 
 Open <http://localhost:3000>, click **Start**, allow mic access, and

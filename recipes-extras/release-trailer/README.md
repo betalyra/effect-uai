@@ -128,7 +128,6 @@ cut      the segments end to end, over music dipped under the voice
 - **One explaining graphic, where it earns its place.** A feature can
   carry a terminal typing a command, the old way struck through with the
   new one typed under it, a short chat, a counter or a stamp.
-
 - **The director is an agent.** `search_code` and `read_file` tools let it
   find the real API before it writes a word, and the script comes back as
   structured output. Every line of code it quotes is checked against the

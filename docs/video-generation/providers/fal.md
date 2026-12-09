@@ -1,11 +1,12 @@
 ---
 title: Fal Video
-description: MiniMax H3, Seedance, Veo, Kling, LTX and the rest of Fal's video catalogue through the generic VideoGenerator, behind one key.
+description: MiniMax H3, FLUX 3, Seedance, Veo, Kling, LTX and the rest of Fal's video catalogue through the generic VideoGenerator, behind one key.
 ---
 
 Fal hosts other people's video models. One key reaches MiniMax H3
-(including the turbo tier that renders faster than it plays), Seedance,
-Veo, Kling, LTX and more, through Fal's queue: every generation is a
+(including the turbo tier that renders faster than it plays), Black
+Forest Labs' FLUX 3 Max, Seedance, Veo, Kling, LTX and more, through
+Fal's queue: every generation is a
 job you submit and poll.
 
 ## Install

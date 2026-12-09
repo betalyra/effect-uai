@@ -2,9 +2,13 @@
 
 Fal provider for [`@effect-uai/core`](https://www.npmjs.com/package/@effect-uai/core).
 
-Implements the `ImageGenerator` contract against Fal's synchronous
-endpoints, which is how you reach FLUX, Seedream, Qwen Image and the
-rest of the open-weights field behind one key.
+One key reaches the open-weights field and Fal's hosted video models:
+
+- **`@effect-uai/fal/FalImageGenerator`**: the `ImageGenerator` contract
+  over Fal's synchronous endpoints: FLUX, Seedream, Qwen Image and more.
+- **`@effect-uai/fal/FalVideoGenerator`**: the `VideoGenerator` contract
+  over Fal's queue: MiniMax H3, FLUX 3, Seedance, Veo, Kling, LTX and any
+  other Fal video endpoint by path.
 
 ## Install
 
@@ -12,7 +16,7 @@ rest of the open-weights field behind one key.
 pnpm add @effect-uai/fal @effect-uai/core effect
 ```
 
-ESM-only. Requires `effect@>=4.0.1` and `@effect-uai/core` as peers.
+ESM-only. Requires `effect@>=4.1.0` and `@effect-uai/core` as peers.
 
 ## Usage
 
@@ -44,11 +48,15 @@ generate({ model: "bytedance/seedream/v5/pro/text-to-image", prompt })
 edit({ model: "fal-ai/nano-banana-2/edit", prompt, images })
 ```
 
-Copy the id off the model's page on fal.ai and pass it as `model`.
+Copy the id off the model's page on fal.ai and pass it as `model`. Video
+works the same way (`minimax/h3-max/image-to-video`), with
+`FalVideoGenerator.layer` registering `FalVideoGenerator` and
+`VideoGenerator`.
 
 ## Docs
 
-<https://effect-uai.com/image-generation/providers/fal/>
+- Images: <https://effect-uai.com/image-generation/providers/fal/>
+- Video: <https://effect-uai.com/video-generation/providers/fal/>
 
 ## License
 

@@ -13,7 +13,7 @@ the call site without polluting the cross-provider surface.
 pnpm add @effect-uai/responses @effect-uai/core effect
 ```
 
-ESM-only. Requires `effect@>=4.0.1` and `@effect-uai/core` as peers.
+ESM-only. Requires `effect@>=4.1.0` and `@effect-uai/core` as peers.
 
 ## Usage
 

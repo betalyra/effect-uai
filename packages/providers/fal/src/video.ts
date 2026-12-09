@@ -83,6 +83,17 @@ const FAMILIES: ReadonlyArray<readonly [(endpoint: string) => boolean, VideoWire
       seed: false,
     },
   ],
+  // FLUX 3 by Black Forest Labs: whole seconds from 5 to 20.
+  [
+    prefix("blackforestlabs/"),
+    {
+      ...IMAGE_FRAMES,
+      duration: seconds,
+      resolutions: { "720p": "720p", "1080p": "1080p", "4k": "4K" },
+      aspectRatio: "always",
+      seed: true,
+    },
+  ],
   [
     prefix("lightricks/"),
     {

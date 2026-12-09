@@ -49,6 +49,7 @@ import {
   PiScan,
   PiWaveform,
   PiWrench,
+  PiGauge,
 } from "react-icons/pi"
 import ReactMarkdown, { type Components } from "react-markdown"
 
@@ -60,6 +61,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 type Category =
   | "tools"
   | "reliability"
+  | "observability"
   | "transport"
   | "multimodel"
   | "websearch"
@@ -88,6 +90,7 @@ interface Recipe {
 const CATEGORY_ORDER: ReadonlyArray<Category> = [
   "tools",
   "reliability",
+  "observability",
   "transport",
   "multimodel",
   "websearch",
@@ -108,6 +111,7 @@ const CATEGORY_ORDER: ReadonlyArray<Category> = [
 const CATEGORY_LABEL: Record<Category, string> = {
   tools: "Tools & HITL",
   reliability: "Reliability",
+  observability: "Observability",
   transport: "Transport",
   multimodel: "Multi-model",
   websearch: "Web search",
@@ -128,6 +132,7 @@ const CATEGORY_LABEL: Record<Category, string> = {
 const CATEGORY_ICON: Record<Category, IconType> = {
   tools: PiWrench,
   reliability: PiArrowsClockwise,
+  observability: PiPulse,
   transport: PiFlowArrow,
   multimodel: PiGitFork,
   websearch: PiMagnifyingGlass,
@@ -251,6 +256,14 @@ const recipes: ReadonlyArray<Recipe> = [
     category: "reliability",
   },
   {
+    title: "Basic metrics",
+    description:
+      "**See how fast it streams.** Time to first token, live throughput, token totals and completion time, stacked onto the stream as plain operators.",
+    href: "/recipes/basic-metrics/",
+    Icon: PiGauge,
+    category: "observability",
+  },
+  {
     title: "Multi-model compare",
     description:
       "**See how models differ.** Send one prompt to OpenAI, Google, and Anthropic at once.",
@@ -311,6 +324,14 @@ const recipes: ReadonlyArray<Recipe> = [
       "**Run your own AI TV channel.** An AI invents a channel and plans its running order; each slot becomes a generated clip, aired as one live broadcast.",
     href: "/recipes/tv-station/",
     Icon: PiTelevision,
+    category: "video",
+  },
+  {
+    title: "Release trailer",
+    description:
+      "**A trailer for every release.** An agent reads the release notes and the repo, then writes, voices, animates and cuts a narrated trailer to music.",
+    href: "/recipes/release-trailer/",
+    Icon: PiFilmSlate,
     category: "video",
   },
   {

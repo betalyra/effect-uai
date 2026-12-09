@@ -31,6 +31,7 @@ import {
   accumulatorToTurn,
   buildRequestBody,
   emptyAccumulator,
+  outputSchema,
 } from "./codec.js"
 import type { AnthropicModel } from "./models.js"
 import { KnownProviderEvent, ProviderEvent, applyEvent } from "./streamEvents.js"
@@ -149,7 +150,9 @@ const outputConfig = (request: AnthropicRequest): Option.Option<Record<string, u
     Option.map((format) => ({
       format: {
         type: "json_schema",
-        schema: format.schema["~standard"].jsonSchema.input({ target: "draft-2020-12" }),
+        schema: outputSchema(
+          format.schema["~standard"].jsonSchema.input({ target: "draft-2020-12" }),
+        ),
       },
     })),
   )

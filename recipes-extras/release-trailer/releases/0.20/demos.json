@@ -1,0 +1,21 @@
+[
+  {
+    "id": "effect-ui-chat",
+    "url": "http://localhost:4340",
+    "must": true,
+    "zoom": 1.6,
+    "shows": "A chat app written with Effect UI (@effect/ui), the Effect team's new UI framework. Its whole state comes from effect-uai's @effect-uai/ui: the agent's answer streams in and its tool calls appear as typed cards.",
+    "point": "This app is built with Effect UI, and effect-uai drives it natively: Effect from the agent on the server to the screen, one set of schemas, no glue code.",
+    "steps": [
+      { "wait": 1 },
+      {
+        "type": "What's the weather in Lisbon tomorrow? Then find me a restaurant there.",
+        "into": "form input"
+      },
+      { "click": "form button[type=submit]" },
+      { "wait": 1 },
+      { "waitFor": "form button[type=submit]:not([disabled])" },
+      { "wait": 2 }
+    ]
+  }
+]

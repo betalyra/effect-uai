@@ -43,6 +43,8 @@ export type FalVideoModel =
   | "minimax/h3-max-turbo/text-to-video"
   | "minimax/h3-max/text-to-video"
   | "minimax/h3-max/image-to-video"
+  | "blackforestlabs/flux-3-max/text-to-video"
+  | "blackforestlabs/flux-3-max/image-to-video"
   | "bytedance/seedance-2.5/text-to-video"
   | "bytedance/seedance-2.5/image-to-video"
   | "fal-ai/veo3.1"

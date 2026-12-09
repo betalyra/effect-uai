@@ -102,7 +102,7 @@ live results list, a long batch you don't want to wait out), reach for
 
 ```sh
 OPENAI_API_KEY=sk-... pnpm tsx recipes/structured-output/run.ts --model openai:gpt-5.4-mini
-ANTHROPIC_API_KEY=... pnpm tsx recipes/structured-output/run.ts --model anthropic:claude-sonnet-4-5
+ANTHROPIC_API_KEY=... pnpm tsx recipes/structured-output/run.ts --model anthropic:claude-sonnet-5-5
 GOOGLE_API_KEY=...    pnpm tsx recipes/structured-output/run.ts --model google:gemini-2.5-flash
 ```
 

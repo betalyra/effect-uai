@@ -5,7 +5,7 @@ source: recipes-extras/release-trailer
 icon: PiFilmSlate
 ---
 
-Every release deserves a trailer, and nobody has time to cut one. This
+You want a trailer for each release without cutting one by hand. This
 recipe reads the release notes, finds the real API and the real code in
 the repo, and writes, voices, animates and cuts a 45 to 60 second trailer
 that ends on "This video was made with effect-uai". Nothing in it is tied

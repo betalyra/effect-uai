@@ -51,7 +51,7 @@ The recipe yields the generic `VideoGenerator` service; `--model` picks
 the provider's Layer, so the same body runs against both.
 
 `generate(request)` is the one-call version (submit, then collect,
-cancelling the job if you interrupt it). The recipe spells the steps out
+cancelling the job if it fails or you interrupt it). The recipe spells the steps out
 because the ref is what makes a job survive the process that started it.
 
 ## Run it

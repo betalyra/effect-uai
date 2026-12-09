@@ -3,8 +3,9 @@ title: Video generation
 description: "Prompt to clip as an explicit background job: submit, keep the ref, watch it settle, read the video. Portable across providers."
 ---
 
-A clip takes seconds to minutes to render and costs money per call.
-That changes the shape of the abstraction: a call that sits on a
+Use `VideoGenerator` to turn a prompt, and optionally frames or
+references, into a clip. A render takes seconds to minutes and costs
+money per call, which changes the shape of the abstraction: a call that sits on a
 connection for five minutes is a timeout waiting to happen, and a crash
 halfway through pays for a clip nobody can find again.
 
@@ -25,7 +26,7 @@ const program = Effect.gen(function* () {
 ```
 
 `generate` is the one-liner: submit, poll until done, cancel the job if
-you interrupt it. Everything it does is also available step by step.
+it fails or you interrupt it. Everything it does is also available step by step.
 
 ## Four calls, and the loops are yours
 
@@ -41,10 +42,11 @@ The loops are accessors over the tag, and their cadence and timeout are
 arguments, never hidden defaults:
 
 - **`watch(ref)`**: every polled state as a `Stream`, ending at the
-  settled one. Queue position for a progress line comes for free.
+  settled one. A queued state carries its position where the provider reports one,
+  for a progress line.
 - **`collect(ref)`**: poll until settled, return the videos.
-- **`generate(request)`**: `submit` then `collect`, cancelling on
-  interrupt.
+- **`generate(request)`**: `submit` then `collect`, cancelling the job
+  on any exit but success.
 
 ## Keep the ref, survive the crash
 

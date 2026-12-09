@@ -6,7 +6,7 @@
  *   OPENAI_API_KEY=... deno run --allow-all recipes/structured-output/run.ts
  *
  *   # Any provider that enforces a JSON schema server-side:
- *   ANTHROPIC_API_KEY=... ... run.ts --model anthropic:claude-sonnet-4-5
+ *   ANTHROPIC_API_KEY=... ... run.ts --model anthropic:claude-sonnet-5-5
  *   GOOGLE_API_KEY=...    ... run.ts --model google:gemini-2.5-flash
  */
 import { runRecipe } from "@effect-uai/recipe-kit/runtime"

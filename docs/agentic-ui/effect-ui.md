@@ -5,7 +5,7 @@ source: examples/effect-ui-chat
 icon: PiChatCircleDots
 ---
 
-[Effect UI](https://ui.effect.website) (`@effect/ui`) is Effect's own
+[Effect UI](https://ui.effect.website) (`effect/ui`) is Effect's own
 frontend library: the Elm architecture on Effect, with a Model Schema,
 messages, a pure `update`, Commands and Subscriptions. effect-uai is Effect
 on the server. Put them together and the whole app is one language: the same
@@ -15,8 +15,8 @@ It also fits by shape. `@effect-uai/ui` gives you a chat as a fold
 (`initial` + `step`), and a fold is exactly what `update` runs. No atoms, no
 adapter.
 
-Effect UI is in public preview and not on npm yet; the example installs it
-from a pinned pkg.pr.new snapshot and needs `effect` 4.1.4 or later.
+Effect UI ships with `effect` itself since 4.2: import it from `effect/ui`
+and `effect/ui/html`, nothing else to install.
 
 ## The contract
 

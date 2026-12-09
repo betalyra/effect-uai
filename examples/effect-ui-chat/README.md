@@ -1,6 +1,6 @@
 # effect-uai + Effect UI
 
-A chat in [Effect UI](https://ui.effect.website) (`@effect/ui`, the Elm
+A chat in [Effect UI](https://ui.effect.website) (`effect/ui`, the Elm
 architecture on Effect) over `@effect-uai/ui`. No atoms and no framework
 adapter: Effect UI owns the state, `@effect-uai/ui` supplies the fold and the
 transport. Effect on both ends, one set of Schemas between them.
@@ -33,9 +33,9 @@ then Approve.
 
 ## Run it
 
-Effect UI is in public preview and not on npm yet: `@effect/ui` installs from
-a pinned pkg.pr.new snapshot. Build the linked packages once from the repo root
-(`pnpm build`), then:
+Effect UI ships with `effect` (4.2 and later), so there is nothing extra to
+install. Build the linked packages once from the repo root (`pnpm build`),
+then:
 
 ```sh
 cd examples/effect-ui-chat

@@ -6,8 +6,9 @@ glue code. Name effect-uai in the first scene, on screen and aloud.
 
 What matters most, in this order:
 
-1. **effect-uai works natively with Effect UI.** Effect UI (`@effect/ui`)
-   is the Effect team's brand new UI framework, and people are talking
+1. **effect-uai works natively with Effect UI.** Effect UI (`effect/ui`)
+   is the Effect team's brand new UI framework, now part of Effect itself
+   since 4.2, and people are talking
    about it right now. effect-uai's UI package, `@effect-uai/ui`, plugs
    straight into it: the chat example is an Effect UI app whose whole state
    comes from `@effect-uai/ui`. This is the headline of the release. Show the

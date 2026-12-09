@@ -120,6 +120,44 @@ A tool the contract doesn't list still arrives, as a `Content.Value` (an image
 arrives as a `Content.Image`). A listed tool whose payload doesn't decode fails
 the stream: that's a contract bug, not data.
 
+### Stored chats and schema changes
+
+A stored `Thread` decodes with the contract's current schemas, strictly. Give
+an output a new required field and every chat holding an older result of that
+tool fails to load. Changing a schema you persist is a migration, and it
+belongs to the tool's schema:
+
+```ts
+// a new field: old results decode with a default
+outputSchema: Schema.Struct({
+  price: Schema.Number,
+  currency: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("USD"))),
+})
+
+// a new shape: the old one decodes into it, the new one is what gets saved
+outputSchema: Schema.Union([
+  QuoteV2,
+  QuoteV1.pipe(
+    Schema.decodeTo(
+      QuoteV2,
+      SchemaTransformation.transform({
+        decode: (v) => ({ ...v, currency: "USD" }),
+        encode: ({ price }) => ({ price }),
+      }),
+    ),
+  ),
+])
+```
+
+Keep inputs simple: `inputSchema` is the JSON Schema the model sees, so a
+union of old and new shapes shows the model both. Add optional or defaulted
+fields there, and reshape stored inputs with a one-off job over your rows
+instead (decode with the old schema, save with the new one).
+
+To catch a forgotten migration before your users do, keep a few stored chats
+as fixtures and decode them with `Schema.decodeUnknownEffect(ChatUi.Thread)` in
+a test.
+
 ## Approvals
 
 When your loop stops on a call that needs a human, it ends the run with
@@ -143,11 +181,82 @@ messages sent during an answer queue up. Use `Transport.sessionHttp` with
 
 Start direct. Switch when a lost answer costs your user something.
 
+## Keeping a durable chat connected
+
+A session stream never ends on its own, so one that does fails with
+`Client.Disconnected`. `Transport.reconnect` resumes it from the last `seq`:
+
+```ts
+const transport = Transport.reconnect(Transport.sessionHttp({ send, events, stop }))
+```
+
+It retries what is worth retrying: a drop, a timeout, a transport error,
+408 / 429 / 5xx, and an SSE `retry:` line, waiting at least what the server
+asks for (`Retry-After`, `retry:`). Anything else (404, 401, a malformed
+frame) ends the stream with that error. The default backoff is exponential
+from 500 ms, capped at 10 s, with jitter. Pass your own with `schedule` and
+`times`, but cap an exponential one: the backoff resets only when a frame
+arrives, so an idle chat's waits would otherwise grow without bound.
+
+Any `Stream` is a session's `events`, a WebSocket or an RPC stream too. Only
+a clean close counts as a drop there; tell `reconnect` which of your errors
+are transient:
+
+```ts
+const transport = Transport.reconnect(Transport.session({ send, events: socketEvents }), {
+  while: (error) => error._tag === "SocketClosed",
+})
+```
+
+`Transport.durable` / `durableHttp` take the same `reconnect`: the run is
+followed until its terminal, and `submit` is never retried, so a message is
+never sent twice.
+
+**A stream that ends for good** (the chat was deleted, the login expired)
+leaves its error in the `open` atom's result. What it means is yours to
+decide: forget the chat, reload it, or sign in again.
+
+```ts
+registry.subscribe(chat.open, (result) => {
+  if (AsyncResult.isFailure(result)) forgetChat()
+})
+```
+
+**Idle connections.** A chat sits idle between answers, and proxies close
+idle connections. `SseEncoding.heartbeat` sends an SSE comment on an
+interval; browsers and `SseEncoding.decode` ignore it:
+
+```ts
+events.pipe(SseEncoding.encode, SseEncoding.heartbeat("15 seconds"))
+```
+
+**A chat loaded from your database.** Render it at once with `initial`, then
+follow the stream from where it ends, instead of replaying it from the start:
+
+```ts
+const chat = Atoms.sessionThread({ contract, runtime, transport, initial: hydrated })
+registry.set(chat.open, { streamId: chatId, after: hydrated.lastSeq })
+```
+
+`initial` only sets the state; `open` is what follows the chat.
+
+## Beyond chat
+
+A station, a generation queue or a dashboard is not a thread of runs but a
+set of entries that change in place, maybe several runs at once, and media
+to play. [Program streams](/agentic-ui/program-streams/) covers the `media`
+event, concurrent runs and `StreamView`, the fold for a whole stream.
+When media flows both ways (a mic up, speech down),
+[Live sessions](/agentic-ui/live-sessions/) puts the same protocol on one
+WebSocket.
+
 ## Your framework
 
 - [Next.js](/agentic-ui/nextjs/): keep `useChat`, or move to this package.
 - [TanStack Start](/agentic-ui/tanstack-start/): a server route and React atoms.
-- [FoldKit](/agentic-ui/foldkit/): Effect on both ends, the chat as a fold in
-  your Model.
+- [Effect UI](/agentic-ui/effect-ui/): Effect on both ends, the chat as a fold
+  in your Model and an answer as a Command.
+- [FoldKit](/agentic-ui/foldkit/): the same with FoldKit 0.x, which Effect UI
+  continues.
 - No framework: [Direct chat](/recipes/direct-chat/) and
   [Durable chat](/recipes/durable-chat/) are plain DOM.

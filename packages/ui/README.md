@@ -53,9 +53,23 @@ Client:
   transports, `session` / `sessionThread` for sessions. React reads them with
   `@effect/atom-react`, plain JS with `AtomRegistry.subscribe`.
 
+Beyond one chat:
+
+- `StreamView`: a fold over a whole session stream (every run by id,
+  stream-scoped `data`, `media`) for stations, queues and dashboards;
+  `Run.within`, `Run.streamScoped` and `Run.sequenceOwned` put several
+  runs on one stream.
+- Live sessions: `Frame`, `LiveSocket.handle`, `Transport.live` and
+  `Atoms.live` carry envelopes and binary media on one WebSocket, both
+  ways. `@effect-uai/ui/Media` (browser only) has `mic`, `camera`,
+  `level` and `pcmPlayer`; `Projection.fromTranscript` / `fromRealtime`
+  project speech sessions.
+- `Transport.reconnect` resumes any session or durable transport from the
+  last `seq`, retrying only transient errors.
+
 The `direct-chat` and `durable-chat` recipes are a server and a page each;
-`examples/tanstack-start-chat` and `examples/foldkit-chat` are framework apps
-with typed tools.
+`examples/tanstack-start-chat`, `examples/effect-ui-chat` and
+`examples/foldkit-chat` are framework apps with typed tools.
 
 ## Install
 
@@ -63,4 +77,4 @@ with typed tools.
 pnpm add @effect-uai/ui
 ```
 
-ESM-only. Requires `effect@>=4.0.1` and `@effect-uai/core` as peers.
+ESM-only. Requires `effect@>=4.1.0` and `@effect-uai/core` as peers.

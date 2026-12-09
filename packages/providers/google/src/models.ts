@@ -1,11 +1,14 @@
 /**
- * Known Gemini model identifiers (as of April 2026). The `(string & {})`
+ * Known Gemini model identifiers (as of November 2026). The `(string & {})`
  * tail keeps autocomplete on the literals while still accepting any string,
  * so newly-released models work without an SDK update.
  *
  * Reference: https://ai.google.dev/gemini-api/docs/models
  */
 export type GoogleModel =
+  | "gemini-4-carbon"
+  | "gemini-4-argon"
+  | "gemini-3.8-flash"
   | "gemini-3.1-pro-preview"
   | "gemini-3-flash-preview"
   | "gemini-3.1-flash-lite-preview"
@@ -19,6 +22,17 @@ export type GoogleModel =
   | "gemini-3.1-flash-image"
   | "gemini-3.1-flash-lite-image"
   | "gemini-3-pro-image"
+  // eslint-disable-next-line @typescript-eslint/ban-types
+  | (string & {})
+
+/**
+ * Decisions API models: typed questions answered with probabilities, one
+ * forward pass, input tokens billed only. 262,144-token context.
+ *
+ * Reference: https://aistudio.google.com/docs/decisions-api
+ */
+export type GoogleDecisionModel =
+  | "gemini-decision-1"
   // eslint-disable-next-line @typescript-eslint/ban-types
   | (string & {})
 
@@ -38,6 +52,17 @@ export type GeminiImageModel =
   | "gemini-3.1-flash-image"
   | "gemini-3.1-flash-lite-image"
   | "gemini-3-pro-image"
+  // eslint-disable-next-line @typescript-eslint/ban-types
+  | (string & {})
+
+/**
+ * Gemini Omni video models (Interactions API). `gemini-omni-1.1-flash`
+ * routes to 1.2 from 2026-12-03.
+ *
+ * Reference: https://ai.google.dev/gemini-api/docs/omni
+ */
+export type GeminiOmniVideoModel =
+  | "gemini-omni-1.2-flash"
   // eslint-disable-next-line @typescript-eslint/ban-types
   | (string & {})
 
@@ -145,12 +170,14 @@ export type GeminiVoiceName =
  * Known Lyria (music generation) model identifiers. `(string & {})` tail
  * keeps autocomplete on the literals while still accepting any string.
  *
+ * - `lyria-3.5` — full songs, a couple of minutes (length set in the prompt), MP3 or WAV.
  * - `lyria-3-clip-preview` — fixed 30s output, MP3 only.
- * - `lyria-3-pro-preview` — up to a couple of minutes, MP3 or WAV.
+ * - `lyria-3-pro-preview` — superseded by `lyria-3.5`.
  *
  * Reference: https://ai.google.dev/gemini-api/docs/music-generation
  */
 export type LyriaModel =
+  | "lyria-3.5"
   | "lyria-3-clip-preview"
   | "lyria-3-pro-preview"
   // eslint-disable-next-line @typescript-eslint/ban-types

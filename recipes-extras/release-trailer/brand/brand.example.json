@@ -1,0 +1,23 @@
+{
+  "name": "effect-uai",
+  "about": "Effect-native primitives for AI agents and AI media in TypeScript: agent loops, tools, streaming, structured output, retrieval, speech, realtime voice, music, image and video generation, browser automation and agentic UIs.",
+  "url": "effect-uai.com",
+  "install": "pnpm add @effect-uai/core",
+  "look": "Editorial photograph, quiet and precise. Soft daylight, off-white and charcoal with a single vivid red accent, shallow depth of field, 35mm lens, minimal composition, generous negative space.",
+  "music": "Modern, smooth electronic with a Brazilian lilt: nu-bossa meets deep house. Syncopated percussion and shakers, warm Rhodes chords, a touch of nylon-string guitar, a round, bouncing bassline. Bright, light and forward-moving, never techno, never sleepy, never cheesy.",
+  "pronounce": [
+    { "written": "effect-uai", "spoken": "effectwhy" },
+    { "written": "Effect UI", "spoken": "Effect U-I" }
+  ],
+  "colors": {
+    "ink": "#0a0a0a",
+    "paper": "#fafafa",
+    "mark": "#d62828",
+    "muted": "#6b6b6b",
+    "night": "#0f0f0f"
+  },
+  "fonts": {
+    "display": "Albert Sans",
+    "mono": "IBM Plex Mono"
+  }
+}

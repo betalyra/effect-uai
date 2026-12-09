@@ -158,21 +158,23 @@ codec handles the translation:
 get autocomplete on known IDs but can pass any string for models the
 SDK hasn't been updated for yet.
 
-**Latest tier (April 2026):**
+**Latest tier (December 2026):**
 
-- `claude-opus-4-7` - most capable; agentic-coding focus. Adaptive
-  thinking only.
-- `claude-sonnet-4-6` - speed + intelligence balance. Extended +
-  adaptive thinking.
-- `claude-haiku-4-5` (alias) / `claude-haiku-4-5-20251001` (snapshot)
-  - fastest; extended thinking.
+- `claude-fable-5-2`: most capable; long-horizon reasoning and agentic
+  work.
+- `claude-opus-5-5`: the current Opus; most work at a lower price.
+- `claude-sonnet-5-5`: speed and capability for everyday work.
+- `claude-haiku-5-5`: fastest and cheapest.
 
-**Legacy tier (still available):** `claude-opus-4-6`,
-`claude-sonnet-4-5`, `claude-opus-4-5`, `claude-opus-4-1`.
+**Earlier, still available:** `claude-fable-5-1`, `claude-fable-5`,
+`claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-opus-4-6`,
+`claude-sonnet-5`, `claude-sonnet-4-6`, `claude-haiku-4-5`.
 
-**Deprecated, retiring 2026-06-15:** `claude-sonnet-4-20250514`,
-`claude-opus-4-20250514`. Migrate to `claude-sonnet-4-6` and
-`claude-opus-4-7` respectively.
+**Deprecated, retiring 2027-01-22:** `claude-opus-4-5`.
+
+The 5.x and Fable models think adaptively by default and reject a
+`thinking` budget: leave `thinking` unset for them. The budget form above
+is for `claude-sonnet-4-6`, `claude-opus-4-6` and `claude-haiku-4-5`.
 
 Reference: [Anthropic models](https://platform.claude.com/docs/en/docs/about-claude/models).
 

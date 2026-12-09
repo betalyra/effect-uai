@@ -1,0 +1,35 @@
+{
+  "name": "@effect-uai/recipe-release-trailer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx run.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@effect-uai/anthropic": "link:../../packages/providers/anthropic",
+    "@effect-uai/browser": "link:../../packages/providers/browser",
+    "@effect-uai/core": "link:../../packages/core",
+    "@effect-uai/elevenlabs": "link:../../packages/providers/elevenlabs",
+    "@effect-uai/fal": "link:../../packages/providers/fal",
+    "@effect-uai/google": "link:../../packages/providers/google",
+    "@effect-uai/openai": "link:../../packages/providers/openai",
+    "@effect-uai/recipe-kit": "link:../../packages/recipe-kit",
+    "@effect-uai/responses": "link:../../packages/providers/responses",
+    "@mediabunny/server": "^1.58.0",
+    "effect": "link:../../packages/core/node_modules/effect",
+    "mediabunny": "^1.58.1",
+    "node-av": "^6.1.1",
+    "shiki": "^4.0.2"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "link:../../packages/recipe-kit/node_modules/@effect/platform-node",
+    "@effect/vitest": "link:../../node_modules/@effect/vitest",
+    "@types/node": "^26.2.0",
+    "tsx": "^4.23.12",
+    "typescript": "^7.0.2",
+    "vitest": "link:../../node_modules/vitest"
+  }
+}

@@ -6,8 +6,6 @@ import sitemap from "@astrojs/sitemap"
 import starlightLlmsTxt from "starlight-llms-txt"
 import tailwindcss from "@tailwindcss/vite"
 
-const stubPagePattern = /\/video-generation\/$/
-
 const isVercelProduction = process.env.VERCEL_ENV === "production"
 
 const plausibleHead = isVercelProduction
@@ -52,9 +50,7 @@ export default defineConfig({
   },
   integrations: [
     react(),
-    sitemap({
-      filter: (page) => !stubPagePattern.test(new URL(page).pathname),
-    }),
+    sitemap(),
     starlight({
       title: "effect-uai",
       description: "Low-level primitives for AI agents in Effect.",
@@ -68,7 +64,6 @@ export default defineConfig({
           description:
             "Low-level Effect-TS primitives for building AI agents: streaming agent loops, tool calling, structured output, multi-provider (OpenAI, Anthropic, Google Gemini), embeddings, and speech.",
           rawContent: true,
-          exclude: ["video-generation"],
         }),
       ],
       customCss: ["./src/styles/tailwind.css", "./src/styles/custom.css"],
@@ -202,11 +197,14 @@ export default defineConfig({
           label: "Agentic UI",
           items: [
             { label: "Overview", slug: "agentic-ui" },
+            { label: "Program streams", slug: "agentic-ui/program-streams" },
+            { label: "Live sessions", slug: "agentic-ui/live-sessions" },
             {
               label: "Frameworks",
               items: [
                 { label: "Next.js", slug: "agentic-ui/nextjs" },
                 { label: "TanStack Start", slug: "agentic-ui/tanstack-start" },
+                { label: "Effect UI", slug: "agentic-ui/effect-ui" },
                 { label: "FoldKit", slug: "agentic-ui/foldkit" },
               ],
             },
@@ -216,6 +214,7 @@ export default defineConfig({
               items: [
                 { label: "Direct chat", slug: "recipes/direct-chat" },
                 { label: "Durable chat", slug: "recipes/durable-chat" },
+                { label: "Radio station", slug: "recipes/radio-station" },
               ],
             },
           ],
@@ -498,6 +497,7 @@ export default defineConfig({
                   label: "TypeSafe AI",
                   slug: "decisions/providers/typesafe-ai",
                 },
+                { label: "Google", slug: "decisions/providers/google" },
               ],
             },
             {
@@ -541,10 +541,29 @@ export default defineConfig({
           ],
         },
         {
+          label: "Video generation",
+          items: [
+            { label: "Overview", slug: "video-generation" },
+            {
+              label: "Providers",
+              items: [
+                { label: "Google", slug: "video-generation/providers/google" },
+                { label: "Fal", slug: "video-generation/providers/fal" },
+              ],
+            },
+            {
+              label: "Recipes",
+              collapsed: true,
+              items: [{ label: "Basic video generation", slug: "recipes/basic-video-generation" }],
+            },
+          ],
+        },
+        {
           label: "Migrations",
           collapsed: true,
           items: [
             { label: "Overview", slug: "migrations" },
+            { label: "Migrating to 0.20", slug: "migrations/v0-20" },
             { label: "Migrating to 0.19", slug: "migrations/v0-19" },
             { label: "Migrating to 0.18", slug: "migrations/v0-18" },
             { label: "Migrating to 0.17", slug: "migrations/v0-17" },
@@ -561,17 +580,6 @@ export default defineConfig({
             { label: "Migrating to 0.5", slug: "migrations/v0-5" },
             { label: "Migrating to 0.4", slug: "migrations/v0-4" },
             { label: "Migrating to 0.3", slug: "migrations/v0-3" },
-          ],
-        },
-        {
-          label: "Coming soon",
-          collapsed: true,
-          items: [
-            {
-              label: "Video generation",
-              slug: "video-generation",
-              badge: { text: "Soon", variant: "note" },
-            },
           ],
         },
       ],

@@ -24,8 +24,8 @@ importers:
         specifier: link:../../packages/retrieval
         version: link:../../packages/retrieval
       '@effect/sql-libsql':
-        specifier: 4.1.2
-        version: 4.1.2(effect@..+packages+core+node_modules+effect)
+        specifier: 4.2.1
+        version: 4.2.1(effect@..+packages+core+node_modules+effect)
       effect:
         specifier: link:../../packages/core/node_modules/effect
         version: link:../../packages/core/node_modules/effect
@@ -45,10 +45,10 @@ importers:
 
 packages:
 
-  '@effect/sql-libsql@4.1.2':
-    resolution: {integrity: sha512-1VIaOiP0w8r63hUuNSF5VHoqL2/yrvf7C38FRuSTG7NV21vI5eJx1eo7/11X59SdWSr9Zc4N0B/AAhci/EfzNQ==}
+  '@effect/sql-libsql@4.2.1':
+    resolution: {integrity: sha512-560EYFQd0AVfmcrNqp3m4MZ1lPIirCmosgtPcN5dXw2H4QXtPR7G6bHSzKCdoeiu3r8MJ2E9/fyyRIZHG0z2wg==}
     peerDependencies:
-      effect: ^4.1.2
+      effect: ^4.2.1
 
   '@esbuild/aix-ppc64@0.28.2':
     resolution: {integrity: sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==}
@@ -846,7 +846,7 @@ packages:
 
 snapshots:
 
-  '@effect/sql-libsql@4.1.2(effect@..+packages+core+node_modules+effect)':
+  '@effect/sql-libsql@4.2.1(effect@..+packages+core+node_modules+effect)':
     dependencies:
       '@libsql/client': 0.18.0
       effect: link:../../packages/core/node_modules/effect

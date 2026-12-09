@@ -18,8 +18,8 @@ importers:
         specifier: link:../../packages/ui
         version: link:../../packages/ui
       '@effect/atom-react':
-        specifier: 4.1.2
-        version: 4.1.2(effect@..+node_modules+.pnpm+effect@4.1.2+node_modules+effect)(react@19.3.1)(scheduler@0.28.0)
+        specifier: 4.2.1
+        version: 4.2.1(effect@..+node_modules+.pnpm+effect@4.2.1+node_modules+effect)(react@19.3.1)(scheduler@0.28.0)
       '@tanstack/react-router':
         specifier: 1.170.46
         version: 1.170.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -27,8 +27,8 @@ importers:
         specifier: 1.169.4
         version: 1.169.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.16)(vite@8.3.4(@types/node@26.6.6)(jiti@2.7.0))
       effect:
-        specifier: link:../../node_modules/.pnpm/effect@4.1.2/node_modules/effect
-        version: link:../../node_modules/.pnpm/effect@4.1.2/node_modules/effect
+        specifier: link:../../node_modules/.pnpm/effect@4.2.1/node_modules/effect
+        version: link:../../node_modules/.pnpm/effect@4.2.1/node_modules/effect
       react:
         specifier: ^19.2
         version: 19.3.1
@@ -127,10 +127,10 @@ packages:
     resolution: {integrity: sha512-WCsemW40Cpc6gouC1SrY6PBaZ+oLRlEVY9XBvZBI7il/HyUrb2nJ505wE1MHEFyDZNnrWDEuy4jL50WVHfTTSQ==}
     engines: {node: '>=6.9.0'}
 
-  '@effect/atom-react@4.1.2':
-    resolution: {integrity: sha512-XRAm4lks2kzNFQIz9QTGKR02CaDTR9VJNRXDjDAR8OzM15ybrK4YkB7OlFZ9U+hxXe3DXJZx7RU1/xI2Em2PGQ==}
+  '@effect/atom-react@4.2.1':
+    resolution: {integrity: sha512-xM80ymZEG6ZfH3xyGnYZS+haJ2gL6ywkcF7o2bUhXb8/Buh5mGthNM8UDsH07R7L2RFixJu+rWDQtCt1QKGZjQ==}
     peerDependencies:
-      effect: ^4.1.2
+      effect: ^4.2.1
       react: '>=19.0.0 <20.0.0'
       scheduler: '>=0.25.0 <0.29.0'
 
@@ -1279,9 +1279,9 @@ snapshots:
       '@babel/helper-string-parser': 7.29.13
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@effect/atom-react@4.1.2(effect@..+node_modules+.pnpm+effect@4.1.2+node_modules+effect)(react@19.3.1)(scheduler@0.28.0)':
+  '@effect/atom-react@4.2.1(effect@..+node_modules+.pnpm+effect@4.2.1+node_modules+effect)(react@19.3.1)(scheduler@0.28.0)':
     dependencies:
-      effect: link:../../node_modules/.pnpm/effect@4.1.2/node_modules/effect
+      effect: link:../../node_modules/.pnpm/effect@4.2.1/node_modules/effect
       react: 19.3.1
       scheduler: 0.28.0
 

@@ -70,6 +70,7 @@ For the foundational shapes, start with [One turn is a stream](/start/getting-st
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
 | [Grounded answer](/recipes/grounded-answer/)           | Answer a current-events question from live web search with inline citations; swap the LLM and backend at will.                      |
 | [Deep research](/recipes/deep-research/)               | Plan a broad question into sub-questions, investigate each with a streaming sub-agent, synthesize a cited report.                   |
+| [Native grounding](/recipes/native-grounding/)         | Drop a provider-hosted search tool into the toolkit and get a cited answer, no search backend to wire.                              |
 | [Native deep research](/recipes/native-deep-research/) | Submit one question to a provider-hosted research agent (OpenAI, Perplexity, Gemini); stream its progress and get one cited report. |
 
 ## Web reading
@@ -115,6 +116,14 @@ For the foundational shapes, start with [One turn is a stream](/start/getting-st
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [Basic music generation](/recipes/basic-music-generation/) | Generate a 30-second clip with Lyria 3; simple prompt or weighted prompts with lyrics and BPM hints.                                                   |
 | [Radio station](/recipes/radio-station/)                   | Run your own AI radio station. An AI DJ writes the next track while you listen to the current one; the same set replays for free after the first pass. |
+
+## Video
+
+| Recipe                                                     | One-line                                                                                                                 |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| [Basic video generation](/recipes/basic-video-generation/) | Submit a clip, keep the job's ref, watch it settle, stream it to disk; resume an interrupted render.                     |
+| [TV station](/recipes/tv-station/)                         | An AI invents a TV channel and plans its running order; each slot becomes a generated clip, aired as one live broadcast. |
+| [Release trailer](/recipes/release-trailer/)               | An agent reads the release notes and the repo, then writes, voices, animates and cuts a narrated trailer to music.       |
 
 ## Images
 

@@ -77,16 +77,23 @@ export type Config = {
 // Codec — request → JSON body
 // ---------------------------------------------------------------------------
 
-const buildBody = (r: ElevenLabsSynthesizeRequest) => ({
-  text: r.text,
-  model_id: r.model,
-  ...(r.languageCode !== undefined && { language_code: r.languageCode }),
-  ...(r.seed !== undefined && { seed: r.seed }),
-  ...(r.previousText !== undefined && { previous_text: r.previousText }),
-  ...(r.nextText !== undefined && { next_text: r.nextText }),
-  ...wirePronunciationLocators(r.pronunciationDictionaryLocators),
-  ...(r.voiceSettings !== undefined && { voice_settings: wireVoiceSettings(r.voiceSettings) }),
-})
+/** The common `speed` is a voice setting here; an explicit `voiceSettings.speed` wins. */
+const settingsOf = (r: ElevenLabsSynthesizeRequest): VoiceSettings | undefined =>
+  r.speed === undefined ? r.voiceSettings : { speed: r.speed, ...r.voiceSettings }
+
+const buildBody = (r: ElevenLabsSynthesizeRequest) => {
+  const settings = settingsOf(r)
+  return {
+    text: r.text,
+    model_id: r.model,
+    ...(r.languageCode !== undefined && { language_code: r.languageCode }),
+    ...(r.seed !== undefined && { seed: r.seed }),
+    ...(r.previousText !== undefined && { previous_text: r.previousText }),
+    ...(r.nextText !== undefined && { next_text: r.nextText }),
+    ...wirePronunciationLocators(r.pronunciationDictionaryLocators),
+    ...(settings !== undefined && { voice_settings: wireVoiceSettings(settings) }),
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Dialogue — POST /v1/text-to-dialogue (+ /stream variant)

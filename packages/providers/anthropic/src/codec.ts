@@ -371,6 +371,44 @@ const systemFromHistory = (history: ReadonlyArray<Items.HistoryItem>): Option.Op
   return texts.length === 0 ? Option.none() : Option.some(texts.join("\n"))
 }
 
+// Structured outputs take a JSON Schema subset: numeric and length bounds
+// are rejected (Effect's `Schema.Int` emits safe-integer ones), `minItems`
+// only as 0 or 1. They are left off the wire; the decoder still checks them.
+const UNSUPPORTED_OUTPUT_KEYS: ReadonlySet<string> = new Set([
+  "minimum",
+  "maximum",
+  "exclusiveMinimum",
+  "exclusiveMaximum",
+  "multipleOf",
+  "minLength",
+  "maxLength",
+  "maxItems",
+])
+
+/** Keys whose children are names, not keywords: a property may be called `minimum`. */
+const NAMED: ReadonlySet<string> = new Set(["properties", "$defs", "definitions"])
+
+const supported = ([key, value]: readonly [string, unknown]) =>
+  !UNSUPPORTED_OUTPUT_KEYS.has(key) &&
+  !(key === "minItems" && typeof value === "number" && value > 1)
+
+const mapValues = (record: object, f: (value: unknown) => unknown) =>
+  Object.fromEntries(Object.entries(record).map(([k, v]) => [k, f(v)]))
+
+/** A JSON Schema narrowed to what `output_config.format` accepts. */
+export const outputSchema = (schema: unknown): unknown => {
+  if (Array.isArray(schema)) return schema.map(outputSchema)
+  if (schema === null || typeof schema !== "object") return schema
+  return Object.fromEntries(
+    Arr.map(Arr.filter(Object.entries(schema), supported), ([k, v]) => [
+      k,
+      NAMED.has(k) && v !== null && typeof v === "object"
+        ? mapValues(v, outputSchema)
+        : outputSchema(v),
+    ]),
+  )
+}
+
 export type ThinkingConfig = {
   readonly type: "enabled"
   readonly budget_tokens: number

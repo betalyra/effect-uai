@@ -30,14 +30,14 @@ importers:
         specifier: link:../../packages/ui
         version: link:../../packages/ui
       '@effect/atom-react':
-        specifier: 4.1.2
-        version: 4.1.2(effect@..+node_modules+.pnpm+effect@4.1.2+node_modules+effect)(react@19.2.7)(scheduler@0.27.0)
+        specifier: 4.2.1
+        version: 4.2.1(effect@..+node_modules+.pnpm+effect@4.2.1+node_modules+effect)(react@19.2.7)(scheduler@0.27.0)
       ai:
         specifier: ^7.0
         version: 7.0.14(zod@4.4.3)
       effect:
-        specifier: link:../../node_modules/.pnpm/effect@4.1.2/node_modules/effect
-        version: link:../../node_modules/.pnpm/effect@4.1.2/node_modules/effect
+        specifier: link:../../node_modules/.pnpm/effect@4.2.1/node_modules/effect
+        version: link:../../node_modules/.pnpm/effect@4.2.1/node_modules/effect
       next:
         specifier: ^16.2
         version: 16.2.10(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -94,10 +94,10 @@ packages:
     peerDependencies:
       react: ^18 || ~19.0.1 || ~19.1.2 || ^19.2.1
 
-  '@effect/atom-react@4.1.2':
-    resolution: {integrity: sha512-XRAm4lks2kzNFQIz9QTGKR02CaDTR9VJNRXDjDAR8OzM15ybrK4YkB7OlFZ9U+hxXe3DXJZx7RU1/xI2Em2PGQ==}
+  '@effect/atom-react@4.2.1':
+    resolution: {integrity: sha512-xM80ymZEG6ZfH3xyGnYZS+haJ2gL6ywkcF7o2bUhXb8/Buh5mGthNM8UDsH07R7L2RFixJu+rWDQtCt1QKGZjQ==}
     peerDependencies:
-      effect: ^4.1.2
+      effect: ^4.2.1
       react: '>=19.0.0 <20.0.0'
       scheduler: '>=0.25.0 <0.29.0'
 
@@ -880,9 +880,9 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@effect/atom-react@4.1.2(effect@..+node_modules+.pnpm+effect@4.1.2+node_modules+effect)(react@19.2.7)(scheduler@0.27.0)':
+  '@effect/atom-react@4.2.1(effect@..+node_modules+.pnpm+effect@4.2.1+node_modules+effect)(react@19.2.7)(scheduler@0.27.0)':
     dependencies:
-      effect: link:../../node_modules/.pnpm/effect@4.1.2/node_modules/effect
+      effect: link:../../node_modules/.pnpm/effect@4.2.1/node_modules/effect
       react: 19.2.7
       scheduler: 0.27.0
 

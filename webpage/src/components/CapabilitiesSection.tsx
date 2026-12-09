@@ -8,6 +8,7 @@ import {
   PiChatCircleDots,
   PiChatsCircle,
   PiCube,
+  PiFilmSlate,
   PiGraph,
   PiImage,
   PiMagnifyingGlass,
@@ -49,10 +50,11 @@ const capabilities: ReadonlyArray<Capability> = [
       "Build a **chat UI** for your agent: answers **stream in live**, tool calls show up as they run.",
     href: "/agentic-ui/",
     Icon: PiChatCircleDots,
-    // No FoldKit mark in react-icons yet: a text-only chip.
+    // No Effect UI or FoldKit mark in react-icons yet: text-only chips.
     worksWith: [
       { name: "Next.js", Icon: SiNextdotjs },
       { name: "TanStack Start", Icon: SiTanstack },
+      { name: "Effect UI" },
       { name: "FoldKit" },
     ],
   },
@@ -136,6 +138,13 @@ const capabilities: ReadonlyArray<Capability> = [
     description: "Generate music from prompts, one-shot or **streaming**.",
     href: "/music-generation/",
     Icon: PiMusicNotes,
+  },
+  {
+    title: "Video generation",
+    description:
+      "Generate clips as **background jobs** you can persist and resume, then stream them to disk.",
+    href: "/video-generation/",
+    Icon: PiFilmSlate,
   },
 ]
 

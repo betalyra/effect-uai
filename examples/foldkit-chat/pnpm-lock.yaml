@@ -18,17 +18,17 @@ importers:
         specifier: link:../../packages/ui
         version: link:../../packages/ui
       '@effect/platform-browser':
-        specifier: 4.1.2
-        version: 4.1.2(effect@..+node_modules+.pnpm+effect@4.1.2+node_modules+effect)
+        specifier: 4.2.1
+        version: 4.2.1(effect@..+node_modules+.pnpm+effect@4.2.1+node_modules+effect)
       '@effect/platform-node':
-        specifier: 4.1.2
-        version: 4.1.2(effect@..+node_modules+.pnpm+effect@4.1.2+node_modules+effect)(redis@6.3.1)
+        specifier: 4.2.1
+        version: 4.2.1(effect@..+node_modules+.pnpm+effect@4.2.1+node_modules+effect)(redis@6.3.1)
       effect:
-        specifier: link:../../node_modules/.pnpm/effect@4.1.2/node_modules/effect
-        version: link:../../node_modules/.pnpm/effect@4.1.2/node_modules/effect
+        specifier: link:../../node_modules/.pnpm/effect@4.2.1/node_modules/effect
+        version: link:../../node_modules/.pnpm/effect@4.2.1/node_modules/effect
       foldkit:
         specifier: 0.170.0
-        version: 0.170.0(@effect/platform-browser@4.1.2(effect@..+node_modules+.pnpm+effect@4.1.2+node_modules+effect))(effect@..+node_modules+.pnpm+effect@4.1.2+node_modules+effect)
+        version: 0.170.0(@effect/platform-browser@4.2.1(effect@..+node_modules+.pnpm+effect@4.2.1+node_modules+effect))(effect@..+node_modules+.pnpm+effect@4.2.1+node_modules+effect)
     devDependencies:
       '@types/node':
         specifier: ^26.2.0
@@ -42,22 +42,22 @@ importers:
 
 packages:
 
-  '@effect/platform-browser@4.1.2':
-    resolution: {integrity: sha512-O+C5hpnfdphBhSaOndFw8XA3dBG0x4SiF3m3QJzJwZZOlB4nGe+ghCZgknyaLcxigA8NqUtEj73rSsVVwshYFA==}
+  '@effect/platform-browser@4.2.1':
+    resolution: {integrity: sha512-fb/98o5bprBBYPA1QmsQs8Ce4r/A0Atlz7p7Z2LqtJ8ZRqAMicGQWzgXOuV6y8Rt9hP8pE1NNanHbYhzBNRRbw==}
     peerDependencies:
-      effect: ^4.1.2
+      effect: ^4.2.1
 
-  '@effect/platform-node-shared@4.1.2':
-    resolution: {integrity: sha512-wSwl9A/G1hcVvF8nLI+YfB3EyOIDvWS6+lsTZBkmgDnPBL7m8YWZF+1HD+mdEsb52SUGfukip46Q3gRwSdk3QA==}
+  '@effect/platform-node-shared@4.2.1':
+    resolution: {integrity: sha512-c2dtjIuXQZ9O5NfizsFnV5ecIDGx/AekcS8dMXT1WVAf+hreBypVyYnpWYjkKqCxaJUqBfFkByJWsm8yruzsMQ==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: ^4.1.2
+      effect: ^4.2.1
 
-  '@effect/platform-node@4.1.2':
-    resolution: {integrity: sha512-ye0UjxORdd5Qu3paZ1LljgGOALWHt7muP9VTpjUSCNfcesiB/Hm7wPJIvZeu4gnwpTe5BtEnO1VHngWqjJp8mA==}
+  '@effect/platform-node@4.2.1':
+    resolution: {integrity: sha512-CnhbuIoM8oxEzgsRznv7cCyaQtN8XBMoDuUtd7z/V759GlJOBZccu6L84Su5LQb+i1ywoZQ+K2laF8ZX9v7rHQ==}
     engines: {node: '>=22.19.0'}
     peerDependencies:
-      effect: ^4.1.2
+      effect: ^4.2.1
       redis: '>=5.1.0 <7.0.0'
 
   '@oxc-project/types@0.156.0':
@@ -351,8 +351,8 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
-  undici@8.12.4:
-    resolution: {integrity: sha512-8Mx+uNKKER2bA4AdtedkqRbwUCIJFr2nJckXRe5yrDqzePqwLP7VNcctN8/XdmDSbF7mS+jJKIszlL+vbam1VA==}
+  undici@8.14.1:
+    resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
     engines: {node: '>=22.19.0'}
 
   vite@8.3.4:
@@ -398,8 +398,8 @@ packages:
       yaml:
         optional: true
 
-  ws@8.22.1:
-    resolution: {integrity: sha512-oyL6OPYme/CmiFvNuGzeoxCJ4nOrZE2O1FwM9MWM1AsGri6nLXB2pg+lNA8aLeXMSav0J6eIVS1j6vUPzUtK9g==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -412,25 +412,25 @@ packages:
 
 snapshots:
 
-  '@effect/platform-browser@4.1.2(effect@..+node_modules+.pnpm+effect@4.1.2+node_modules+effect)':
+  '@effect/platform-browser@4.2.1(effect@..+node_modules+.pnpm+effect@4.2.1+node_modules+effect)':
     dependencies:
-      effect: link:../../node_modules/.pnpm/effect@4.1.2/node_modules/effect
+      effect: link:../../node_modules/.pnpm/effect@4.2.1/node_modules/effect
 
-  '@effect/platform-node-shared@4.1.2(effect@..+node_modules+.pnpm+effect@4.1.2+node_modules+effect)':
+  '@effect/platform-node-shared@4.2.1(effect@..+node_modules+.pnpm+effect@4.2.1+node_modules+effect)':
     dependencies:
       '@types/ws': 8.18.2
-      effect: link:../../node_modules/.pnpm/effect@4.1.2/node_modules/effect
-      ws: 8.22.1
+      effect: link:../../node_modules/.pnpm/effect@4.2.1/node_modules/effect
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node@4.1.2(effect@..+node_modules+.pnpm+effect@4.1.2+node_modules+effect)(redis@6.3.1)':
+  '@effect/platform-node@4.2.1(effect@..+node_modules+.pnpm+effect@4.2.1+node_modules+effect)(redis@6.3.1)':
     dependencies:
-      '@effect/platform-node-shared': 4.1.2(effect@..+node_modules+.pnpm+effect@4.1.2+node_modules+effect)
-      effect: link:../../node_modules/.pnpm/effect@4.1.2/node_modules/effect
+      '@effect/platform-node-shared': 4.2.1(effect@..+node_modules+.pnpm+effect@4.2.1+node_modules+effect)
+      effect: link:../../node_modules/.pnpm/effect@4.2.1/node_modules/effect
       redis: 6.3.1
-      undici: 8.12.4
+      undici: 8.14.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -518,10 +518,10 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
-  foldkit@0.170.0(@effect/platform-browser@4.1.2(effect@..+node_modules+.pnpm+effect@4.1.2+node_modules+effect))(effect@..+node_modules+.pnpm+effect@4.1.2+node_modules+effect):
+  foldkit@0.170.0(@effect/platform-browser@4.2.1(effect@..+node_modules+.pnpm+effect@4.2.1+node_modules+effect))(effect@..+node_modules+.pnpm+effect@4.2.1+node_modules+effect):
     dependencies:
-      '@effect/platform-browser': 4.1.2(effect@..+node_modules+.pnpm+effect@4.1.2+node_modules+effect)
-      effect: link:../../node_modules/.pnpm/effect@4.1.2/node_modules/effect
+      '@effect/platform-browser': 4.2.1(effect@..+node_modules+.pnpm+effect@4.2.1+node_modules+effect)
+      effect: link:../../node_modules/.pnpm/effect@4.2.1/node_modules/effect
       parse5: 8.1.0
 
   fsevents@2.3.3:
@@ -635,7 +635,7 @@ snapshots:
 
   undici-types@8.9.0: {}
 
-  undici@8.12.4: {}
+  undici@8.14.1: {}
 
   vite@8.3.4(@types/node@26.6.6):
     dependencies:
@@ -648,4 +648,4 @@ snapshots:
       '@types/node': 26.6.6
       fsevents: 2.3.3
 
-  ws@8.22.1: {}
+  ws@8.23.1: {}

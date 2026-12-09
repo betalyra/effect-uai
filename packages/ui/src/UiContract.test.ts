@@ -4,7 +4,7 @@ import { imageBytes } from "@effect-uai/core/Image"
 import * as Tool from "@effect-uai/core/Tool"
 import * as ToolOutput from "@effect-uai/core/ToolOutput"
 import { describe, expect, expectTypeOf, it } from "@effect/vitest"
-import { Effect, Fiber, Option, Result, Schema, Stream } from "effect"
+import { Effect, Fiber, Option, Result, Schema, SchemaTransformation, Stream } from "effect"
 import { SecureRandom } from "effect/crypto"
 import { Atom, AtomRegistry } from "effect/reactivity"
 import * as Atoms from "./Atoms.js"
@@ -58,7 +58,7 @@ const r1 = RunId.make("r1")
 const wire = (events: ReadonlyArray<RunEvent>): ReadonlyArray<Envelope> =>
   events.map((event, i) => ({ streamId: s, seq: i + 1, runId: r1, event }))
 
-const started: RunEvent = { type: "run-started", runId: r1, inputs: [], protocol: 2 }
+const started: RunEvent = { type: "run-started", runId: r1, inputs: [], protocol: 3 }
 const resultOf = (callId: string, result: Outcome): RunEvent => ({
   type: "tool-result",
   callId,
@@ -302,6 +302,68 @@ describe("UiContract", () => {
       const state = { ...Thread.presetFor<ChatPayloads>().initial, active: view }
       const encoded = yield* Schema.encodeEffect(Schema.toCodecJson(ChatUi.Thread))(state)
       expect(JSON.stringify(encoded)).toContain(at.toISOString())
+    }),
+  )
+
+  it.effect("a stored thread reads an older output through the tool's own migration", () =>
+    Effect.gen(function* () {
+      const QuoteV1 = Schema.Struct({ price: Schema.Number })
+      const QuoteV2 = Schema.Struct({ price: Schema.Number, currency: Schema.String })
+      const quote = (outputSchema: Schema.Codec<any, Schema.Json, never, never>) =>
+        UiContract.make({
+          tools: [{ name: "quote", inputSchema: Schema.Struct({}), outputSchema }],
+        })
+      const Migrated = quote(
+        Schema.Union([
+          QuoteV2,
+          QuoteV1.pipe(
+            Schema.decodeTo(
+              QuoteV2,
+              SchemaTransformation.transform({
+                decode: (v) => ({ ...v, currency: "USD" }),
+                encode: ({ price }) => ({ price }),
+              }),
+            ),
+          ),
+        ]),
+      )
+      const stored: Thread.Thread = {
+        ...Thread.initial,
+        messages: [
+          {
+            role: "assistant",
+            id: "r1",
+            value: {
+              ...RunView.initial,
+              status: "completed",
+              blocks: [
+                {
+                  type: "tool",
+                  id: "b0",
+                  name: "quote",
+                  status: "done",
+                  input: {},
+                  outcome: { _tag: "Success", value: { price: 42 } },
+                },
+              ],
+            },
+          },
+        ],
+      }
+
+      // Without the migration, the old result fails the thread.
+      yield* Schema.decodeUnknownEffect(quote(QuoteV2).Thread)(stored).pipe(Effect.flip)
+
+      const thread = yield* Schema.decodeUnknownEffect(Migrated.Thread)(stored)
+      const [message] = thread.messages
+      const block = message?.role === "assistant" ? message.value.blocks[0] : undefined
+      expect(block).toMatchObject({
+        outcome: { _tag: "Success", value: { price: 42, currency: "USD" } },
+      })
+
+      // Saved again, it is stored in the current shape.
+      const saved = yield* Schema.encodeEffect(Migrated.Thread)(thread)
+      expect(JSON.stringify(saved)).toContain(`"currency":"USD"`)
     }),
   )
 })

@@ -11,6 +11,10 @@ One key reaches the whole Gemini family, each at its own subpath:
 - **`@effect-uai/google/GeminiEmbedding`**, **`GeminiSynthesizer`**,
   **`GeminiImageGenerator`**, **`LyriaGenerator`**: embeddings, speech,
   Nano Banana images and Lyria music.
+- **`@effect-uai/google/GeminiOmniVideoGenerator`**: `VideoGenerator`
+  over Gemini Omni, video generation as a background job.
+- **`@effect-uai/google/GeminiDecisionModel`**: `DecisionModel` over
+  Google's Decisions API: typed classify, rate and probability answers.
 - **`@effect-uai/google/GoogleDeepResearch`**: long-running research to
   a cited report.
 
@@ -20,7 +24,7 @@ One key reaches the whole Gemini family, each at its own subpath:
 pnpm add @effect-uai/google @effect-uai/core effect
 ```
 
-ESM-only. Requires `effect@>=4.0.1` and `@effect-uai/core` as peers.
+ESM-only. Requires `effect@>=4.1.0` and `@effect-uai/core` as peers.
 
 ## Usage
 

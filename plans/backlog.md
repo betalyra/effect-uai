@@ -125,6 +125,13 @@ everything else stays provider-typed.
       directives (outcome, wait, redirect, end), and `Toolkit.next` only accepts
       a stream with none left. Spiked in `experiments/tool-api-spike`.
       Source: `plans/typed-pending-calls.md`.
+- [ ] **`Metrics` refinements for the built-in samples** (`isTimeToFirstToken`,
+      `isThroughput`, `isTokenTotals`, `isTimeToCompletion`): `MetricEvent`'s
+      `_tag` is an open `string`, so a tag check never narrows to `Throughput`
+      etc. The chat examples hand-write refinements and the Next.js AI SDK
+      route casts `as Sample`. Additive; then switch the examples over.
+      Prerequisite for the `@effect-uai/ai-sdk` `MetricEvent` item under Compat.
+      Source: `plans/metrics.md` §8. Evidence: `observability/Metrics.ts:53`.
 - [ ] **`Loop.loopFrom`**: loop seeded by a `Stream<I>`, usable as a stream
       operator. Source: `internal-docs/roadmap-from-assessments.md:44` (§ at :641).
 - [ ] **Widen `LoopBody` to allow `Scope`** in the Effect-returning variant,
@@ -153,6 +160,10 @@ everything else stays provider-typed.
 
 ## Providers
 
+- [ ] **Gemini updates**: the Decisions API (`gemini-decision-1`) as a
+      `DecisionModel` adapter, and Gemini 4 Argon / Carbon support
+      (`thinkingLevel`, long decode, tolerant part decoding). Own small PR off
+      dev, after video PR 1. Plan: `plans/gemini-updates.md`.
 - [ ] **Slack: thread follow-ups without a mention, reactions in threads**
       (needs a `conversations.replies(limit: 1)` lookup). Source:
       `plans/messenger.md:852`, `:864`.
@@ -174,6 +185,16 @@ everything else stays provider-typed.
       OpenAI and Google realtime sessions; STT/TTS adapters (ElevenLabs, Inworld,
       Mistral, OpenAI realtime STT) and the Discord gateway / Slack socket still
       hand-roll it. Source: `plans/realtime.md:402`.
+- [ ] **`@effect-uai/browser` screencasts** (record demo videos with our own
+      browser provider instead of Playwright): a provider-specific
+      `Screencast` module (CDP `Page.startScreencast` frames as a `Stream`,
+      piped to ffmpeg), a scoped `Launch` helper that starts headless Chrome
+      with `--remote-debugging-port` (today `Connect` only attaches), and demo
+      input options (mouse glide in steps, per-character typing delay). Not in
+      the generic `Browser` service: recording is not an agent capability.
+      Then port `experiments/screencast/record.ts` onto it. Evidence: the CDP
+      client is internal (`browser/src/internal/cdp.ts`); `click` moves once
+      (`internal/session.ts:257`). Context: `internal-docs/media-pipeline.md`.
 - [ ] **Decision: fal reference-field discovery** learns the field name from
       a 422 (`fal/src/codec.ts:104`), against the "no runtime guesswork" rule.
       Needs a decision (encoding table vs keep), not just code.
@@ -231,6 +252,16 @@ update of `plans/mcp.md`). `@effect-uai/mcp` is client-only today.
 
 ## Recipes and docs
 
+- [ ] **Version-matched agent docs in `@effect-uai/core`** (`plans/agent-docs.md`):
+      ship docs, recipes and the skill in the tarball under `agent-docs/` and
+      `skills/`, so agents on older versions read matching docs from
+      `node_modules`. Today the skill and the site only describe `main`.
+- [ ] **Ship the skill for pnpm's agent-skills linking** (pnpm 12.11+): pnpm
+      links `skills/<name>/SKILL.md` from direct dependencies into
+      `.claude/skills` etc. after `pnpm approve` (no package.json field). Put
+      `skills/effect-uai/SKILL.md` into the `@effect-uai/core` tarball (copied
+      at `prepack` from the repo root, no symlink) and add `"skills"` to
+      `files`. Overlaps the item above. Refs: pnpm/rfcs#35, pnpm 12.18 notes.
 - [ ] **`Loop.untilNoToolCalls` as a recipe**. Source: roadmap:47.
 - [ ] **`Stream.runFold` `LazyArg` callout** in docs/skill. Source: roadmap:50
       (§ at :1225).

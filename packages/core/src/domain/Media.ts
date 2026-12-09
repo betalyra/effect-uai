@@ -41,6 +41,19 @@ import { Result } from "effect"
 export type Watermark = "synthid" | "c2pa" | (string & {})
 
 /**
+ * Extras a provider reported that the shared type has no field for:
+ * pixel dimensions, a file name, a revised prompt, a resolved seed.
+ * Opaque, and a shared slot, so a provider keys its data under its own
+ * name (`{ fal: … }`, `{ openai: … }`) and reads only that key. Each
+ * provider package ships a typed reader; the framework never interprets
+ * it.
+ *
+ * Not promoted to real fields because providers disagree on what they
+ * report, and the disagreement differs per modality.
+ */
+export type ProviderData = unknown
+
+/**
  * Requested shape of generated visual media, width to height. Shared by
  * image and video generation: the listed ratios are the ones providers
  * accept as literals, and the `(string & {})` tail keeps a
@@ -116,6 +129,20 @@ export type MediaBytes<M extends string = string> = {
 }
 
 export type MediaSource<M extends string = string> = MediaUrl<M> | MediaBase64<M> | MediaBytes<M>
+
+/**
+ * A file the provider holds and only the provider can read: `id` is the
+ * provider's own handle (Gemini's `files/abc`, a MiniMax `file_id`), never a
+ * URL, since fetching it needs the provider's credentials. Read it through
+ * the capability that produced it. Video only for now; images, files and
+ * audio adopt it with the planned file references.
+ */
+export type MediaRef<M extends string = string> = {
+  readonly _tag: "ref"
+  readonly provider: string
+  readonly id: string
+  readonly mimeType?: M
+}
 
 export const isMediaUrl = <M extends string>(s: MediaSource<M>): s is MediaUrl<M> =>
   s._tag === "url"

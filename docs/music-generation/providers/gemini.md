@@ -48,10 +48,11 @@ Does **not** register `MusicInteractiveSession`: calling
 
 ## Models
 
-| Model                  | Duration     | Output     | Notes                  |
-| ---------------------- | ------------ | ---------- | ---------------------- |
-| `lyria-3-clip-preview` | Fixed 30 s   | MP3        | Default; fastest       |
-| `lyria-3-pro-preview`  | Up to ~2 min | MP3 or WAV | Slower, higher quality |
+| Model                  | Duration                        | Output     | Notes                     |
+| ---------------------- | ------------------------------- | ---------- | ------------------------- |
+| `lyria-3.5`            | Full songs, a couple of minutes | MP3 or WAV | Length set in the prompt  |
+| `lyria-3-clip-preview` | Fixed 30 s                      | MP3        | Default; fastest          |
+| `lyria-3-pro-preview`  | Up to ~2 min                    | MP3 or WAV | Superseded by `lyria-3.5` |
 
 `LyriaModel` is a literal union with `(string & {})` tail: pass any
 string for models the SDK hasn't been updated for.

@@ -19,7 +19,10 @@ provider is swapping a Layer:
   model, voice both ways and camera frames where the provider takes them
 - **Embeddings and retrieval** - `EmbeddingModel`, `Reranker`,
   `Chunker`, `Tokenizer`
-- **Images and music** - `ImageGenerator`, `MusicGenerator`
+- **Images, music and video** - `ImageGenerator`, `MusicGenerator`,
+  `VideoGenerator` (a background job: submit, poll, collect, read)
+- **Decisions** - `DecisionModel`: typed classify, rate and probability
+  questions about one input
 - **Web** - `WebSearch`, `WebRead`, `DeepResearch`, `Browser`
 - **Runtime** - `Sandbox` for running model-written code
 - **Messaging** - `Messenger`: the agent as a Telegram, Discord or
@@ -43,7 +46,7 @@ and [the rest](https://effect-uai.com/providers/).
 pnpm add @effect-uai/core effect
 ```
 
-ESM-only. Requires `effect@>=4.0.1` (Effect 4.0 stable) as a peer.
+ESM-only. Requires `effect@>=4.1.0` as a peer.
 
 ## Docs
 

@@ -1,5 +1,5 @@
 /**
- * The `@effect-uai/ui` wire protocol (v1): what a server streams to a client
+ * The `@effect-uai/ui` wire protocol (`PROTOCOL_VERSION`): what a server streams to a client
  * about agent runs. Every frame is an `Envelope`; `seq` is per stream,
  * starts at 1 and never repeats, so clients dedupe and resume by it.
  *

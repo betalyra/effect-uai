@@ -1,5 +1,50 @@
 # @effect-uai/core
 
+## 0.20.0
+
+### Minor Changes
+
+- 1915b16: Gemini updates.
+
+  - **`@effect-uai/google/GeminiDecisionModel`**: Google's Decisions API (`gemini-decision-1`) behind the generic `DecisionModel`. All three kinds, Google's `confidence` on every answer on the typed tag, Google's limits checked before sending, and a safety block as `ContentFiltered`.
+  - **`thinkingLevel`** on `GeminiRequest` (`low` / `medium` / `high`, `minimal` on some Gemini 3 Flash models), for Gemini 3 and 4. `gemini-4-carbon`, `gemini-4-argon` and `gemini-3.8-flash` join `GoogleModel`.
+  - **Long decode (Gemini 4):** a response cut at Gemini's per-response cap stops with `"max_tokens"` (it used to read as a finished `"stop"`) and carries its continuation token, read with `continuationOf(turn)`; send the same request again with `continuationToken` to continue. The app decides whether to.
+  - **`Turn.providerData`** (core): optional response-level extras keyed by provider, output only and never sent back with the history. Like `providerData` on image and video responses.
+  - **Fix:** a response part the adapter doesn't render (code execution's `executableCode` / `codeExecutionResult`, Gemini 4's tool parts) no longer fails the decode and ends the stream; it is skipped.
+
+- 9b61bb5: Browser media and speech projections for live sessions.
+
+  - **`@effect-uai/ui/Media`** (browser only, not in the index): `mic`, `camera`, `level` and `pcmPlayer` as Effect streams and scoped resources. Their AudioWorklets ship as files (`@effect-uai/ui/worklets/mic`, `…/player`); the app gives each a URL the way its build does (Vite `?url`, webpack `new URL(…, import.meta.url)`, or a route it serves) and passes it as `worklet`. For a custom audio graph, the parts are exported: `loadWorklet`, `micNode` / `framesFrom`, `playerNode` / `playerFrom`. Fixes the worklets the recipes used to copy: the mic averages each output sample's window instead of picking samples, the player warms up again after an underrun, starts a reply shorter than its warmup, and carries an odd byte across chunks.
+  - **`Projection.fromTranscript` / `transcriptStep`**: a live transcript as one `data` entry per utterance (`Projection.Utterance`).
+  - **`Projection.fromRealtime` / `realtimeStep`**: a realtime session as frames; each response a run with its own audio channel, a barge-in `run-stopped { reason: "barge-in" }`, abandoned tool calls closed as cancelled.
+  - **`Input.Playback`**: the upstream message for how much of a channel's audio was heard.
+  - **`@effect-uai/core/Pcm`**: `s16leToF32`, `f32ToS16le`, `f32leToS16le` (any byte offset) and `wholeSamples`, a stream operator that cuts on sample boundaries (its step, `splitSamples`, is exported for callers outside a stream).
+  - **Recipes**: voice-loop, realtime-voice-agent and camera-assistant run on live sessions; their config routes, tag bytes and worklet copies are gone.
+
+- 6e034ec: Program streams: what a station, a generation queue or a dashboard needs from the ui package.
+
+  - **`@effect-uai/ui/StreamView`**: a fold over a whole session stream. Every run by id in start order, stream-scoped `data` entries by name and id, `media`, and `live`. Pure, idempotent on `seq`, typed by a contract, and a drop-in fold for `Atoms.session`.
+  - **`media` event**: audio, video or a file (core `FileSource`: url, base64 or bytes), replaced in place by `id`. `RunView` gains a `media` block. A provider's file `ref` does not fit, so a key-gated file cannot reach the browser by accident.
+  - **Several runs on one stream**: `Run.within(runId)` tags a run's events, `Run.streamScoped` tags events outside any run, and `Run.sequenceOwned(streamId)` numbers the merged stream once. `Run.sequence` is unchanged for a single run.
+  - **`PROTOCOL_VERSION` is 3**: older clients fail on the new event type. Client and server release together.
+  - **`@effect-uai/core/Job`**: `JobStateSchema(result, error)` puts a job's state on a wire; the app chooses how a failure is encoded.
+  - **Recipes**: the radio station runs on the server (a reload resumes at your track; generation stays one track ahead of the listener), and the TV station (`recipes-extras/tv-station`) is back on the ui package.
+
+- fd63ddc: Video generation: a `VideoGenerator` capability with fal and Gemini Omni providers.
+
+  - **`@effect-uai/core/VideoGenerator`**: generation as an explicit background job. The service is four wire calls: `submit` returns a `VideoJobRef` (plain data, persist it and collect from another process), `status` is one poll, `cancel` stops the job, `read` streams a produced video. The loops are opt-in accessors over the tag: `watch` (every polled state), `collect` (poll until settled), `generate` (submit then collect, cancelling the provider's job if interrupted). `toStream` / `toBytes` read a video through the provider that produced it. `VideoJobRef` is also a schema for decoding a persisted ref.
+  - **`@effect-uai/core/Video`**: `VideoSource` (`url`, `base64`, `bytes`, and `ref` for a file only its provider can read), `VideoInput` (`FirstFrame`, `LastFrame`, `ReferenceImage`, `ReferenceVideo`), `GeneratedVideo`, `VideoResolution`. `MediaRef` joins `Media`.
+  - **`@effect-uai/core/VideoDownload`**: `read(source, { provider, headers? })`, the building block adapters use for public URLs and inline data.
+  - **`@effect-uai/core/Job`**: `JobState` is a `Data.TaggedEnum` (constructors and matchers; still a structural union) with an optional `queuePosition` on `Pending`; `watch` streams every polled state; `result` turns a state stream into its outcome; `own(provider)` rejects a foreign ref; `JobRef` and `refSchema<A>()` decode persisted refs.
+  - **Breaking, for adapter authors:** `JobState.Failed` carries `{ error }` (the classified `AiError`, typed by a second parameter `E`) instead of `{ reason, raw }`, and `collect` / `run` fail with it as is. `run` now cancels the provider's job on any exit but success, its own timeout included. See the 0.20 migration.
+  - **Deep research** (`@effect-uai/google`, `@effect-uai/responses`, `@effect-uai/perplexity`): adapters build the new `Failed` (Google's reads the interaction's `errors` list, where it previously read an `error` field background interactions never set), reject another provider's ref, and map an unreadable submit response to `GenerationFailed` so `Retry` no longer resubmits an accepted job.
+  - **`@effect-uai/fal/FalVideoGenerator`**: fal's queue API (MiniMax H3, Seedance, Veo, Kling, LTX and any other fal video endpoint by path). Frame fields, duration and resolution are encoded per endpoint family; anything else goes through `wire`.
+  - **`@effect-uai/google/GeminiOmniVideoGenerator`**: Gemini Omni (`gemini-omni-1.2-flash`) over the Interactions API in background mode. Clips are delivered as Files API references by default and read with the API key through `read`; first and last frames map to `image_to_video`, references to `reference_to_video`. A safety block (Google's generation-blocked codes, on the request or in a failed interaction's `errors`) is `ContentFiltered`.
+
+### Patch Changes
+
+- 1dd5179: Fix: structured output and tool inputs built from an Effect schema (`StructuredFormat.fromEffectSchema`, `Tool.fromEffectSchema`) send closed objects (`additionalProperties: false`) again. Effect 4.1 leaves them open by default, which OpenAI's Responses API rejects as `invalid_json_schema`, so every Effect-schema structured-output call on it failed. Decoding is unchanged.
+
 ## 0.19.1
 
 ### Patch Changes

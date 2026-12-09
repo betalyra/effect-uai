@@ -1,5 +1,13 @@
 # @effect-uai/openai
 
+## 0.20.0
+
+### Patch Changes
+
+- Updated dependencies [67a8b64]
+- Updated dependencies [fd63ddc]
+  - @effect-uai/responses@0.20.0
+
 ## 0.19.1
 
 ### Patch Changes

@@ -1,9 +1,25 @@
 import { fileBase64, fileUrl } from "@effect-uai/core/File"
 import { imageBytes } from "@effect-uai/core/Image"
 import * as Items from "@effect-uai/core/Items"
-import { Option, Result } from "effect"
+import * as StructuredFormat from "@effect-uai/core/StructuredFormat"
+import { Option, Result, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { buildRequestBody } from "./codec.js"
+import { buildRequestBody, outputSchema } from "./codec.js"
+
+describe("outputSchema", () => {
+  it("leaves off the bounds structured outputs reject, keeping properties named like them", () => {
+    const format = StructuredFormat.fromEffectSchema(
+      Schema.Struct({ bpm: Schema.Int, minimum: Schema.String }),
+    )
+    const wire = outputSchema(
+      format.schema["~standard"].jsonSchema.input({ target: "draft-2020-12" }),
+    )
+    expect(wire).toMatchObject({
+      properties: { bpm: { type: "integer" }, minimum: { type: "string" } },
+    })
+    expect(JSON.stringify(wire)).not.toMatch(/"(minimum|maximum)":-?\d/)
+  })
+})
 
 const toolResultFor = (output: Items.ToolCallOutput) => {
   const body = Result.getOrThrow(

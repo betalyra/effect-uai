@@ -238,18 +238,20 @@ const generateImpl =
       // emits mp3, so there is no format to send and no 400 to surface. Rather
       // than keep a per-model table that rejects `wav`, report the format the
       // model actually produces (mp3) so the result is never mislabeled.
-      // lyria-3-pro honours the requested container.
+      // The full-song models honour the requested container. MP3 is their
+      // default, so only WAV is asked for, in the wire's enum spelling.
       const mimeType = isClipModel(request.model) ? ("audio/mp3" as const) : requestedMime
       yield* warnDroppedHints(request)
-      const body = isClipModel(request.model)
-        ? { contents: [{ parts: [{ text: request.prompt }] }] }
-        : {
-            contents: [{ parts: [{ text: request.prompt }] }],
-            generationConfig: {
-              responseModalities: ["AUDIO", "TEXT"],
-              responseFormat: { audio: { mimeType } },
-            },
-          }
+      const body =
+        mimeType === "audio/mp3"
+          ? { contents: [{ parts: [{ text: request.prompt }] }] }
+          : {
+              contents: [{ parts: [{ text: request.prompt }] }],
+              generationConfig: {
+                responseModalities: ["AUDIO", "TEXT"],
+                responseFormat: { audio: { mimeType: "AUDIO_WAV" } },
+              },
+            }
       const httpRequest = HttpClientRequest.post(
         `${baseUrl(cfg)}/models/${request.model}:generateContent`,
       ).pipe(

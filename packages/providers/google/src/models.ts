@@ -170,12 +170,14 @@ export type GeminiVoiceName =
  * Known Lyria (music generation) model identifiers. `(string & {})` tail
  * keeps autocomplete on the literals while still accepting any string.
  *
+ * - `lyria-3.5` — full songs, a couple of minutes (length set in the prompt), MP3 or WAV.
  * - `lyria-3-clip-preview` — fixed 30s output, MP3 only.
- * - `lyria-3-pro-preview` — up to a couple of minutes, MP3 or WAV.
+ * - `lyria-3-pro-preview` — superseded by `lyria-3.5`.
  *
  * Reference: https://ai.google.dev/gemini-api/docs/music-generation
  */
 export type LyriaModel =
+  | "lyria-3.5"
   | "lyria-3-clip-preview"
   | "lyria-3-pro-preview"
   // eslint-disable-next-line @typescript-eslint/ban-types

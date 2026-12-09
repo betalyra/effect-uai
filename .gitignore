@@ -28,10 +28,10 @@ build/
 out/
 *.tsbuildinfo
 
-# Environment files
+# Environment files (any .env or .env.*, except committed examples)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # IDE
 .idea/

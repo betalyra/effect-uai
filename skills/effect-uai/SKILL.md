@@ -426,7 +426,6 @@ Common scenarios and where to start:
 | Generate music clips, or a continuous stream                         | `basic-music-generation`, `radio-station`                          |
 | Generate a video clip, persist the job, resume an interrupted render | `basic-video-generation`                                           |
 | An AI TV channel: plan a running order, air generated clips live     | `tv-station` (extras)                                              |
-| A narrated trailer for a release, researched, animated, cut to music | `release-trailer` (extras)                                         |
 | Many images that keep one cast consistent across them                | `storyboard`                                                       |
 | Refine one image over several turns without losing the subject       | `conversational-image-edit`                                        |
 | Run untrusted / LLM-generated code in a microVM                      | `sandbox-code-interpreter`                                         |

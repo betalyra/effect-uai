@@ -327,14 +327,6 @@ const recipes: ReadonlyArray<Recipe> = [
     category: "video",
   },
   {
-    title: "Release trailer",
-    description:
-      "**A trailer for every release.** An agent reads the release notes and the repo, then writes, voices, animates and cuts a narrated trailer to music.",
-    href: "/recipes/release-trailer/",
-    Icon: PiFilmSlate,
-    category: "video",
-  },
-  {
     title: "Conversational image edit",
     description:
       "**Say what to change, keep the picture.** Getting the image you want takes a few goes, and your subject survives every one of them.",

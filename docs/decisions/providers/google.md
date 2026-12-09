@@ -7,7 +7,7 @@ source: packages/providers/google
 Google's Decisions API answers typed questions about one input with
 probabilities, in one forward pass. Only the input is billed; there are no
 output tokens. It sits behind the generic [`DecisionModel`](/decisions/), so
-code written against TypeSafe AI runs here unchanged.
+code you wrote for TypeSafe AI runs here unchanged.
 
 > Experimental. This class of model is new and the shape may change.
 

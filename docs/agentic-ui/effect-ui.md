@@ -5,11 +5,12 @@ source: examples/effect-ui-chat
 icon: PiChatCircleDots
 ---
 
+Use this when you want the page in Effect too, not only the server.
 [Effect UI](https://ui.effect.website) (`effect/ui`) is Effect's own
 frontend library: the Elm architecture on Effect, with a Model Schema,
-messages, a pure `update`, Commands and Subscriptions. effect-uai is Effect
-on the server. Put them together and the whole app is one language: the same
-Schemas define the tools on the server and type the state in your Model.
+messages, a pure `update`, Commands and Subscriptions. With effect-uai on
+the server, the whole app is one language: the same Schemas define the tools
+on the server and type the state in your Model.
 
 It also fits by shape. `@effect-uai/ui` gives you a chat as a fold
 (`initial` + `step`), and a fold is exactly what `update` runs. No atoms, no

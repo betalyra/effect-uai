@@ -6,7 +6,7 @@
  *   OPENAI_API_KEY=... deno run --allow-all recipes/streaming-structured-output/run.ts
  *
  *   # Any provider: the JSONL contract is in the prompt, not the wire.
- *   ANTHROPIC_API_KEY=... ... run.ts --model anthropic:claude-sonnet-4-5
+ *   ANTHROPIC_API_KEY=... ... run.ts --model anthropic:claude-sonnet-5-5
  */
 import { runRecipe } from "@effect-uai/recipe-kit/runtime"
 import { main } from "./app.js"

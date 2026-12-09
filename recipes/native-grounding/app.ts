@@ -33,7 +33,7 @@ const webSearchToolFor: Record<Provider, Tool.AnyTool> = {
 
 const defaultModel: Record<Provider, string> = {
   google: "gemini-2.5-flash",
-  anthropic: "claude-sonnet-4-5",
+  anthropic: "claude-sonnet-5-5",
   openai: "gpt-5-mini",
 }
 

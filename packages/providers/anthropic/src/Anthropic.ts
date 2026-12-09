@@ -61,9 +61,10 @@ export type AnthropicRequest = Omit<CommonRequest, "model"> & {
   /** Stop sequences that abort generation when matched. */
   readonly stopSequences?: ReadonlyArray<string>
   /**
-   * Extended thinking configuration. `0` budget is equivalent to disabled.
-   * Only the `claude-sonnet-4-x`, `claude-haiku-4-x`, and pre-Opus-4.7
-   * model lines support extended thinking.
+   * Extended thinking with a token budget. `0` budget is equivalent to
+   * disabled. Only `claude-sonnet-4-6`, `claude-opus-4-6` and
+   * `claude-haiku-4-5` accept it; newer models think adaptively by default
+   * and reject a budget, so leave this unset for them.
    */
   readonly thinking?: ThinkingConfig
   /**

@@ -3,8 +3,8 @@ title: Google Video
 description: Gemini Omni through the generic VideoGenerator. Text to video, first and last frames, image and video references, clips up to 15 seconds.
 ---
 
-Gemini Omni is Google's video model, exposed through
-`@effect-uai/google`. Every generation runs as a background job on
+Use `@effect-uai/google` to generate clips with Gemini Omni, Google's
+video model. Every generation runs as a background job on
 Google's side, so a long render never holds a connection open.
 
 ## Install

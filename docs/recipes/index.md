@@ -123,7 +123,6 @@ For the foundational shapes, start with [One turn is a stream](/start/getting-st
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | [Basic video generation](/recipes/basic-video-generation/) | Submit a clip, keep the job's ref, watch it settle, stream it to disk; resume an interrupted render.                     |
 | [TV station](/recipes/tv-station/)                         | An AI invents a TV channel and plans its running order; each slot becomes a generated clip, aired as one live broadcast. |
-| [Release trailer](/recipes/release-trailer/)               | An agent reads the release notes and the repo, then writes, voices, animates and cuts a narrated trailer to music.       |
 
 ## Images
 

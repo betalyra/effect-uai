@@ -155,7 +155,7 @@ export const assistantImages = (turn: Turn): ReadonlyArray<ImageSource> =>
  * follows the assistant message it came from.
  */
 export const imagesAsInput = (history: ReadonlyArray<HistoryItem>): ReadonlyArray<HistoryItem> =>
-  history.flatMap((item) => {
+  history.flatMap((item): ReadonlyArray<HistoryItem> => {
     if (item.type !== "message" || item.role !== "assistant") return [item]
     const images = item.content.filter(isOutputImage)
     return images.length === 0

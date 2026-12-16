@@ -1,14 +1,18 @@
 import { Array as Arr, Match, Option, Result, Schema, pipe } from "effect"
 import { Base64 } from "effect/encoding"
+import { InvalidRequest } from "@effect-uai/core/AiError"
 import type {
   ContentBlock,
   HistoryItem,
   InputFile,
   InputImage,
+  InputText,
+  OutputText,
   ToolOutputContent,
 } from "@effect-uai/core/Items"
 import * as ToolOutput from "@effect-uai/core/ToolOutput"
 import type { Turn } from "@effect-uai/core/Turn"
+import { options } from "./options.js"
 
 // ---------------------------------------------------------------------------
 // Wire schemas - minimal subset of the Responses API output we consume.
@@ -237,45 +241,69 @@ const toolOutputPart = Match.type<ToolOutputContent>().pipe(
 const toolOutput = (parts: ReadonlyArray<ToolOutputContent>): string | ReadonlyArray<object> =>
   Option.getOrElse(ToolOutput.text(parts), () => parts.map(toolOutputPart))
 
+type EncodedBlock = Result.Result<Option.Option<Record<string, unknown>>, InvalidRequest>
+
+const breakpoint = (b: InputText | InputImage) =>
+  Result.map(options.read(b), (o) =>
+    Option.exists(o, (v) => v.promptCacheBreakpoint === true)
+      ? { prompt_cache_breakpoint: { mode: "explicit" } }
+      : {},
+  )
+
+// Breakpoints are input-only on this API: fail rather than drop.
+const rejectOutputOptions = (b: OutputText): Result.Result<void, InvalidRequest> =>
+  b.providerOptions?.[options.provider] === undefined
+    ? Result.void
+    : Result.fail(
+        new InvalidRequest({
+          provider: options.provider,
+          param: "providerOptions",
+          raw: "Responses options apply to input blocks only (input_text, input_image).",
+        }),
+      )
+
 const contentBlockToInput = Match.type<ContentBlock>().pipe(
   Match.discriminatorsExhaustive("type")({
-    input_text: (b) => ({ type: "input_text", text: b.text }),
-    input_image: (b) => ({
-      type: "input_image",
-      image_url: imageSourceToUrl(b.source),
-    }),
-    output_text: (b) => ({ type: "output_text", text: b.text }),
+    input_text: (b): EncodedBlock =>
+      Result.map(breakpoint(b), (bp) => Option.some({ type: "input_text", text: b.text, ...bp })),
+    input_image: (b): EncodedBlock =>
+      Result.map(breakpoint(b), (bp) =>
+        Option.some({ type: "input_image", image_url: imageSourceToUrl(b.source), ...bp }),
+      ),
+    output_text: (b): EncodedBlock =>
+      Result.map(rejectOutputOptions(b), () => Option.some({ type: "output_text", text: b.text })),
     // No assistant-image content type here. Dropped rather than relocated
     // onto a user message, which is the caller's call: `Turn.imagesAsInput`.
-    output_image: () => undefined,
-    refusal: (b) => ({ type: "refusal", refusal: b.text }),
+    output_image: (): EncodedBlock => Result.succeed(Option.none()),
+    refusal: (b): EncodedBlock => Result.succeed(Option.some({ type: "refusal", refusal: b.text })),
   }),
 )
 
-const itemToInput = (item: HistoryItem): Record<string, unknown> =>
-  passthrough(item) ??
-  Match.value(item).pipe(
-    Match.discriminatorsExhaustive("type")({
-      message: (m) => ({
+type EncodedItem = Result.Result<Record<string, unknown>, InvalidRequest>
+
+const encodeItem = Match.type<HistoryItem>().pipe(
+  Match.discriminatorsExhaustive("type")({
+    message: (m): EncodedItem =>
+      Result.map(Result.all(m.content.map(contentBlockToInput)), (blocks) => ({
         type: "message",
         role: m.role,
-        content: Arr.filterMap(m.content, (b) => {
-          const encoded = contentBlockToInput(b)
-          return encoded === undefined ? Result.failVoid : Result.succeed(encoded)
-        }),
-      }),
-      function_call: (f) => ({
+        content: Arr.getSomes(blocks),
+      })),
+    function_call: (f): EncodedItem =>
+      Result.succeed({
         type: "function_call",
         call_id: f.call_id,
         name: f.name,
         arguments: f.arguments,
       }),
-      function_call_output: (o) => ({
+    function_call_output: (o): EncodedItem =>
+      Result.succeed({
         type: "function_call_output",
         call_id: o.call_id,
         output: toolOutput(o.output),
       }),
-      reasoning: (r) => ({
+    reasoning: (r): EncodedItem =>
+      Result.succeed({
         type: "reasoning",
         ...(r.id !== undefined && { id: r.id }),
         ...(r.summary !== undefined && {
@@ -283,13 +311,34 @@ const itemToInput = (item: HistoryItem): Record<string, unknown> =>
         }),
         ...(r.signature !== undefined && { encrypted_content: r.signature }),
       }),
+  }),
+)
+
+const isOutputText = (b: ContentBlock): b is OutputText => b.type === "output_text"
+
+// Checked before the verbatim passthrough, so caller options on a decoded item can't vanish.
+const checkOutputOptions = (item: HistoryItem): Result.Result<unknown, InvalidRequest> =>
+  item.type === "message"
+    ? Result.all(item.content.filter(isOutputText).map(rejectOutputOptions))
+    : Result.void
+
+const itemToInput = (item: HistoryItem): EncodedItem =>
+  Result.flatMap(checkOutputOptions(item), () =>
+    Option.match(Option.fromUndefinedOr(passthrough(item)), {
+      onSome: (stored): EncodedItem => Result.succeed(stored),
+      onNone: () => encodeItem(item),
     }),
   )
 
-/** Convert our `HistoryItem[]` history into the Responses API `input` array. */
+/**
+ * Convert our `HistoryItem[]` history into the Responses API `input` array.
+ * Fails when a block carries Responses options that don't decode or don't
+ * apply to that block.
+ */
 export const itemsToInput = (
   items: ReadonlyArray<HistoryItem>,
-): ReadonlyArray<Record<string, unknown>> => items.map(itemToInput)
+): Result.Result<ReadonlyArray<Record<string, unknown>>, InvalidRequest> =>
+  Result.all(items.map(itemToInput))
 
 // ---------------------------------------------------------------------------
 // Wire output items → our Items

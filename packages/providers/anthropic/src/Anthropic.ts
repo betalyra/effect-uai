@@ -34,6 +34,7 @@ import {
   outputSchema,
 } from "./codec.js"
 import type { AnthropicModel } from "./models.js"
+export { cacheControl, options } from "./options.js"
 import { KnownProviderEvent, ProviderEvent, applyEvent } from "./streamEvents.js"
 
 export {
@@ -354,11 +355,13 @@ const buildNativeStream = (cfg: Config) => {
         const body = yield* Result.match(bodyResult, {
           onFailure: (cause) =>
             Effect.fail(
-              new AiError.InvalidRequest({
-                provider: "anthropic",
-                param: "input.function_call.arguments",
-                raw: cause,
-              }),
+              cause instanceof AiError.InvalidRequest
+                ? cause
+                : new AiError.InvalidRequest({
+                    provider: "anthropic",
+                    param: "input.function_call.arguments",
+                    raw: cause,
+                  }),
             ),
           onSuccess: (b) => Effect.succeed(b),
         })

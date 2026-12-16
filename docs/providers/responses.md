@@ -116,6 +116,23 @@ const turn = Effect.gen(function* () {
 `Loop.onTurnComplete` inside a `loop` body, or consume the deltas
 directly for one-shot calls.
 
+## Prompt cache breakpoints
+
+To cache a long shared prefix, such as a system prompt reused across calls
+with different user content, mark the block the cached prefix ends on:
+
+```ts
+import { Responses } from "@effect-uai/responses"
+
+const history = [
+  Items.systemText({ text: longSharedPrompt, providerOptions: Responses.promptCacheBreakpoint }),
+  Items.userText(question),
+]
+```
+
+It applies to input blocks (`input_text`, `input_image`). On an assistant
+`output_text` block it fails with `AiError.InvalidRequest`.
+
 ## Models
 
 `OpenAIModel` is a literal union with a `(string & {})` tail - you get

@@ -23,6 +23,7 @@ export {
   type WebSearchFilters,
   type UserLocation,
 } from "./ResponsesTools.js"
+export { options, promptCacheBreakpoint } from "./options.js"
 import type { OpenAIModel } from "./models.js"
 import { type OpenAiRegion, resolveHost } from "./region.js"
 import {
@@ -162,6 +163,7 @@ const buildText = (request: ResponsesRequest): Record<string, unknown> | undefin
 
 const buildBody = (
   request: ResponsesRequest,
+  input: ReadonlyArray<Record<string, unknown>>,
   providerToolWire: ReadonlyArray<Record<string, unknown>>,
   cfg: Config,
 ): Record<string, unknown> => {
@@ -176,7 +178,7 @@ const buildBody = (
   const tools = [...functionTools, ...providerToolWire]
   return {
     model: request.model,
-    input: itemsToInput(request.history),
+    input,
     stream: true,
     ...(tools.length > 0 && { tools }),
     ...(request.toolChoice !== undefined && { tool_choice: request.toolChoice }),
@@ -343,9 +345,10 @@ const buildNativeStream = (cfg: Config) => {
           reason:
             "Assistant messages carry no image on this wire; images here come from the `image_generation` tool. Use `Turn.imagesAsInput` to resend one as user content.",
         })
+        const input = yield* Effect.fromResult(itemsToInput(request.history))
         const httpRequest = HttpClientRequest.post(url).pipe(
           HttpClientRequest.bearerToken(cfg.apiKey),
-          HttpClientRequest.bodyJsonUnsafe(buildBody(request, providerToolWire, cfg)),
+          HttpClientRequest.bodyJsonUnsafe(buildBody(request, input, providerToolWire, cfg)),
           HttpClientRequest.accept("text/event-stream"),
         )
         const response = yield* client

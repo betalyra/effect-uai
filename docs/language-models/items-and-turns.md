@@ -48,6 +48,41 @@ turns. Providers split them out at the wire layer (Anthropic's
 top-level `system` parameter, Gemini's `systemInstruction`) so you
 don't have to. Pass them in the order you want the model to see them.
 
+### Provider options on a block
+
+Some hints only make sense to one provider, like where a prompt cache
+breakpoint goes. Pass the constructor a record instead of a plain string
+and spread the providers' builders into `providerOptions`:
+
+```ts
+import { Anthropic } from "@effect-uai/anthropic"
+import { Responses } from "@effect-uai/responses"
+
+const history = [
+  Items.systemText({
+    text: longSharedPrompt,
+    providerOptions: {
+      ...Anthropic.cacheControl({ ttl: "1h" }),
+      ...Responses.promptCacheBreakpoint,
+    },
+  }),
+  Items.userText(question),
+]
+```
+
+`Items.text` and `Items.image` take the same form (`{ source, providerOptions }`
+for images), and `Items.withOptions(block, options)` adds options to any
+input or output block.
+
+The options are keyed by provider. Each
+provider reads only its own key, so the same history works on either one
+and across a fallback. A value a provider can't use fails the request with
+`AiError.InvalidRequest` instead of being dropped. Prefer the builders to
+hand-written objects: a misspelled provider key is read by nobody.
+
+`providerOptions` is yours to write. `providerData` on items is the
+provider's own round-trip state; leave it alone.
+
 Discriminated unions get type guards: `Items.isMessage`,
 `Items.isToolCall`, `Items.isToolCallOutput`, `Items.isReasoning`.
 Use them with `array.filter` for narrowed slices.

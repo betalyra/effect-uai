@@ -1,6 +1,7 @@
-import { Schema } from "effect"
+import { Function, Match, Predicate, Schema } from "effect"
 import { FileSource } from "./File.js"
 import { ImageSource } from "./Image.js"
+import { ProviderOptions } from "./ProviderOptions.js"
 
 // ---------------------------------------------------------------------------
 // Content blocks (inside Message.content)
@@ -9,6 +10,7 @@ import { ImageSource } from "./Image.js"
 export const InputText = Schema.Struct({
   type: Schema.Literal("input_text"),
   text: Schema.String,
+  providerOptions: Schema.optionalKey(ProviderOptions),
 })
 export type InputText = typeof InputText.Type
 
@@ -23,6 +25,7 @@ export type InputText = typeof InputText.Type
 export const InputImage = Schema.Struct({
   type: Schema.Literal("input_image"),
   source: ImageSource,
+  providerOptions: Schema.optionalKey(ProviderOptions),
 })
 export type InputImage = typeof InputImage.Type
 
@@ -100,6 +103,7 @@ export const OutputText = Schema.Struct({
   type: Schema.Literal("output_text"),
   text: Schema.String,
   annotations: Schema.optional(Schema.Array(Annotation)),
+  providerOptions: Schema.optionalKey(ProviderOptions),
 })
 export type OutputText = typeof OutputText.Type
 
@@ -280,22 +284,61 @@ export type StopReason = typeof StopReason.Type
 // Helper constructors
 // ---------------------------------------------------------------------------
 
-export const userText = (text: string): Message => ({
+type OptionsBlock = InputText | InputImage | OutputText
+
+/**
+ * Attach provider options to a block. Merges shallowly by provider key over
+ * what the block already carries; the new entry wins.
+ */
+export const withOptions: {
+  (options: ProviderOptions): <B extends OptionsBlock>(block: B) => B
+  <B extends OptionsBlock>(block: B, options: ProviderOptions): B
+} = Function.dual(2, <B extends OptionsBlock>(block: B, options: ProviderOptions): B => ({
+  ...block,
+  providerOptions: { ...block.providerOptions, ...options },
+}))
+
+/** Text, or text with provider options: `{ text, providerOptions: { ...Anthropic.cacheControl() } }`. */
+export type TextInput =
+  | string
+  | { readonly text: string; readonly providerOptions?: ProviderOptions }
+
+/** An image, or an image with provider options. */
+export type ImageInput =
+  | ImageSource
+  | { readonly source: ImageSource; readonly providerOptions?: ProviderOptions }
+
+const textFields = (input: TextInput) =>
+  Match.value(input).pipe(
+    Match.when(Predicate.isString, (text) => ({ text })),
+    Match.orElse((fields) => fields),
+  )
+
+// Every ImageSource is tagged; the options record has `source` instead.
+const isImageSource = (input: ImageInput): input is ImageSource => "_tag" in input
+
+const imageFields = (input: ImageInput) =>
+  Match.value(input).pipe(
+    Match.when(isImageSource, (source) => ({ source })),
+    Match.orElse((fields) => fields),
+  )
+
+export const userText = (input: TextInput): Message => ({
   type: "message",
   role: "user",
-  content: [{ type: "input_text", text }],
+  content: [text(input)],
 })
 
-export const systemText = (text: string): Message => ({
+export const systemText = (input: TextInput): Message => ({
   type: "message",
   role: "system",
-  content: [{ type: "input_text", text }],
+  content: [text(input)],
 })
 
-export const assistantText = (text: string): Message => ({
+export const assistantText = (input: TextInput): Message => ({
   type: "message",
   role: "assistant",
-  content: [{ type: "output_text", text }],
+  content: [{ type: "output_text", ...textFields(input) }],
 })
 
 /** A tool output with one text part. */
@@ -305,8 +348,14 @@ export const toolCallOutput = (call_id: string, text: string): ToolCallOutput =>
   output: [{ type: "input_text", text }],
 })
 
-export const text = (text: string): InputText => ({ type: "input_text", text })
+export const text = (input: TextInput): InputText => ({
+  type: "input_text",
+  ...textFields(input),
+})
 export const json = (value: Schema.Json): InputJson => ({ type: "input_json", value })
-export const image = (source: ImageSource): InputImage => ({ type: "input_image", source })
+export const image = (input: ImageInput): InputImage => ({
+  type: "input_image",
+  ...imageFields(input),
+})
 export const file = (source: FileSource, filename?: string): InputFile =>
   filename === undefined ? { type: "input_file", source } : { type: "input_file", source, filename }

@@ -25,7 +25,7 @@ gateway normalize to one `TurnEvent` union. State is yours. The loop is yours.
     <img src="https://effect-uai.com/media/intro/poster.webp" alt="Intro to effect-uai (video, 47 min)" width="640" />
   </a>
   <br />
-  <a href="https://effect-uai.com/intro/?play=1&ref=readme">&#9654; Watch the 47 minute intro</a>
+  <a href="https://effect-uai.com/intro/?play=1&ref=readme">&#9654; Watch the 47-minute intro</a>
 </p>
 
 ## Status
@@ -175,7 +175,7 @@ A recipe folder typically contains:
 
 Full docs: <https://effect-uai.com>
 
-Prefer video? [Watch the 47 minute intro](https://effect-uai.com/intro/?play=1&ref=readme) first.
+Prefer video? [Watch the 47-minute intro](https://effect-uai.com/intro/?play=1&ref=readme) first.
 
 Recommended reading order:
 

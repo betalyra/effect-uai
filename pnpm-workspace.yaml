@@ -11,6 +11,7 @@ packages:
   # their frameworks (Next.js, etc.); each installs standalone.
   - "!integration-tests/sandbox-microsandbox"
   - "!integration-tests/sandbox-deno"
+  - "!integration-tests/sandbox-openshell"
 
 allowBuilds:
   esbuild: true

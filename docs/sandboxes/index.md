@@ -322,10 +322,11 @@ not by every provider that has snapshots.
 
 ## Provider matrix
 
-| Provider     | Snapshots          | Volumes        | Secrets | Hostname allowlist | Pause/Resume | Custom image | Port exposure         |
-| ------------ | ------------------ | -------------- | ------- | ------------------ | ------------ | ------------ | --------------------- |
-| Microsandbox | ✓                  | ✓              | ✓       | ✓                  | no           | no           | no (create-time only) |
-| Deno Sandbox | ◐ (volume-derived) | ✓ (`ord` only) | ✓       | ✓ (no CIDRs)       | no           | no           | ✓                     |
+| Provider     | Snapshots          | Volumes        | Secrets           | Hostname allowlist | Pause/Resume | Custom image | Port exposure         |
+| ------------ | ------------------ | -------------- | ----------------- | ------------------ | ------------ | ------------ | --------------------- |
+| Microsandbox | ✓                  | ✓              | ✓                 | ✓                  | no           | no           | no (create-time only) |
+| Deno Sandbox | ◐ (volume-derived) | ✓ (`ord` only) | ✓                 | ✓ (no CIDRs)       | no           | no           | ✓                     |
+| OpenShell    | no                 | no             | no (gateway-held) | ✓                  | no           | no           | ✓                     |
 
 More providers (Vercel, E2B, Modal, Cloudflare, Daytona) land as
 their adapters ship; the matrix grows downward, not the API surface.
@@ -351,3 +352,6 @@ Wire up an adapter:
 - **[Deno Sandbox](/sandboxes/providers/deno/)**: cloud microVM on
   the Deno Deploy edge with sub-second boot, hostname-allowlist
   egress, proxy-injected secrets, and public preview URLs.
+- **[OpenShell](/sandboxes/providers/openshell/)**: sandboxes on your own
+  NVIDIA OpenShell gateway, with deny-by-default network policy, credentials
+  held by the gateway, and GPU support.

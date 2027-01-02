@@ -546,6 +546,27 @@ importers:
         specifier: 'catalog:'
         version: 8.23.4
 
+  packages/providers/openshell:
+    devDependencies:
+      '@ai-openshell/sdk':
+        specifier: ^0.1.15
+        version: 0.1.15
+      '@connectrpc/connect':
+        specifier: ^2.3.0
+        version: 2.4.2(@bufbuild/protobuf@2.17.0)
+      '@effect-uai/core':
+        specifier: workspace:*
+        version: link:../../core
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.3(effect@4.2.3)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.18)(yaml@2.9.1)))
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.3
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
   packages/providers/perplexity:
     devDependencies:
       '@effect-uai/core':
@@ -857,6 +878,10 @@ importers:
 
 packages:
 
+  '@ai-openshell/sdk@0.1.15':
+    resolution: {integrity: sha512-BdGwj84fi0ZCOCIT8DZbVtOMrL7ceh04KpPszXy7TmQK73DOnPxgIFReEeJ/DeradUF+dECrPR+aRSmM6rdA+A==}
+    engines: {node: '>=20.3'}
+
   '@ai-sdk/gateway@4.0.183':
     resolution: {integrity: sha512-qnJm2apQAp7w28XfZ98Quy4Mg4YmHujGVbqr+hrVelQ52NojR8QYP0PIO5CBJEEBOPo9Rk0ENfFtbEheSMkMKQ==}
     engines: {node: '>=22'}
@@ -1155,6 +1180,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@bufbuild/protobuf@2.17.0':
+    resolution: {integrity: sha512-hcPkSz6D7MiTU/5VBBhK+kxaYDoOdQ6yJRFJ3kS8Nydp+VZXfg1vrpABKPNod8bXMufsVCmiUJVIKFzCzta4uw==}
+
   '@capsizecss/unpack@4.0.1':
     resolution: {integrity: sha512-CuNiSqg7+e1cO/GjffyMOm5Tt2jUF9CWHHnvQ/UkqvtkGfHdgwEC0wpmq7fkN3gxwpRnrAN0WzO3vREKmNolMQ==}
     engines: {node: '>=18'}
@@ -1227,6 +1255,18 @@ packages:
   '@clack/prompts@1.9.1':
     resolution: {integrity: sha512-5eV7ldegYWfCsRp0N0Bb0UnK2N8hTZsxb9KfidjIGPHb1Q6boPAV2IIHtytHPltB3DFlmCJ/LtYT6iesjSiaGg==}
     engines: {node: '>= 20.12.0'}
+
+  '@connectrpc/connect-node@2.4.2':
+    resolution: {integrity: sha512-8ZTsZQC19CuwoG/lLDtfmTU/xKq1aZ+KCA4zcI022A7id8e2TAaSFFEWUA7Y3UpYN0uDEVcnVf0+UwKtHE5oow==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@bufbuild/protobuf': ^2.7.0
+      '@connectrpc/connect': 2.4.2
+
+  '@connectrpc/connect@2.4.2':
+    resolution: {integrity: sha512-ohZcxVOCxUsBfb7j6odZFsJivykWRkqCQLv76tOlBp+3ni35SRiIqLcFZoUjB1NmzHLzuYNE5lzx5Q2Jg0QEqg==}
+    peerDependencies:
+      '@bufbuild/protobuf': ^2.7.0
 
   '@ctrl/tinycolor@4.3.3':
     resolution: {integrity: sha512-7//iHxxmTA0/sJn2cXnLGZZZLBjDR0FUmIbQP34BvdPpmTez2GjAc2JG5HXLyxV2FExUduj/hxPfBxzbquYShg==}
@@ -4967,6 +5007,12 @@ packages:
 
 snapshots:
 
+  '@ai-openshell/sdk@0.1.15':
+    dependencies:
+      '@bufbuild/protobuf': 2.17.0
+      '@connectrpc/connect': 2.4.2(@bufbuild/protobuf@2.17.0)
+      '@connectrpc/connect-node': 2.4.2(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0))
+
   '@ai-sdk/gateway@4.0.183(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.43
@@ -5288,6 +5334,8 @@ snapshots:
   '@bruits/satteri-win32-x64-msvc@0.11.7':
     optional: true
 
+  '@bufbuild/protobuf@2.17.0': {}
+
   '@capsizecss/unpack@4.0.1':
     dependencies:
       fontkitten: 1.0.3
@@ -5409,6 +5457,15 @@ snapshots:
       fast-string-width: 3.0.2
       fast-wrap-ansi: 0.2.4
       sisteransi: 2.0.1
+
+  '@connectrpc/connect-node@2.4.2(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0))':
+    dependencies:
+      '@bufbuild/protobuf': 2.17.0
+      '@connectrpc/connect': 2.4.2(@bufbuild/protobuf@2.17.0)
+
+  '@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0)':
+    dependencies:
+      '@bufbuild/protobuf': 2.17.0
 
   '@ctrl/tinycolor@4.3.3': {}
 

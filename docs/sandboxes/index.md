@@ -276,12 +276,12 @@ const sb = yield * Sandbox.attach(SandboxId("agent-sandbox"))
 ```
 
 - `detached: true` is a **provider-specific** create flag (Microsandbox
-  ships it today). The scope finalizer drops the connection without
+  and Docker ship it today). The scope finalizer drops the connection without
   destroying the sandbox.
 - `Sandbox.attach(id)` re-acquires an existing sandbox. The handle is
   scoped, but the finalizer detaches rather than destroys.
 - Pair `detached` with an explicit `name` so `attach` has a stable
-  id to look up.
+  id to look up. On Docker the name is only a label: keep `sb.id`.
 - Cleanup is now your job: `Sandbox.destroy(id)` from anywhere, or
   the provider's CLI (`msb sandbox stop ...`).
 
@@ -322,10 +322,11 @@ not by every provider that has snapshots.
 
 ## Provider matrix
 
-| Provider     | Snapshots          | Volumes        | Secrets | Hostname allowlist | Pause/Resume | Custom image | Port exposure         |
-| ------------ | ------------------ | -------------- | ------- | ------------------ | ------------ | ------------ | --------------------- |
-| Microsandbox | ✓                  | ✓              | ✓       | ✓                  | no           | no           | no (create-time only) |
-| Deno Sandbox | ◐ (volume-derived) | ✓ (`ord` only) | ✓       | ✓ (no CIDRs)       | no           | no           | ✓                     |
+| Provider     | Snapshots          | Volumes                             | Secrets                              | Hostname allowlist | Pause/Resume | Custom image | Port exposure                     |
+| ------------ | ------------------ | ----------------------------------- | ------------------------------------ | ------------------ | ------------ | ------------ | --------------------------------- |
+| Microsandbox | ✓                  | ✓                                   | ✓                                    | ✓                  | no           | no           | no (create-time only)             |
+| Deno Sandbox | ◐ (volume-derived) | ✓ (`ord` only)                      | ✓                                    | ✓ (no CIDRs)       | no           | no           | ✓                                 |
+| Docker       | no                 | no (typed tag mounts existing ones) | no (typed tag binds kit credentials) | no                 | no           | no (kits)    | ✓ cloud, typed tag only for local |
 
 More providers (Vercel, E2B, Modal, Cloudflare, Daytona) land as
 their adapters ship; the matrix grows downward, not the API surface.
@@ -351,3 +352,6 @@ Wire up an adapter:
 - **[Deno Sandbox](/sandboxes/providers/deno/)**: cloud microVM on
   the Deno Deploy edge with sub-second boot, hostname-allowlist
   egress, proxy-injected secrets, and public preview URLs.
+- **[Docker Sandboxes](/sandboxes/providers/docker/)** (experimental):
+  the `sbx` daemon on your machine or Docker Cloud behind the same
+  code, with kits, host folders, and public preview URLs in the cloud.

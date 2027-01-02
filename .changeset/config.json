@@ -11,6 +11,7 @@
       "@effect-uai/core",
       "@effect-uai/deno",
       "@effect-uai/discord",
+      "@effect-uai/docker",
       "@effect-uai/elevenlabs",
       "@effect-uai/exa",
       "@effect-uai/fal",

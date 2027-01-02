@@ -448,6 +448,7 @@ export default defineConfig({
                   slug: "sandboxes/providers/microsandbox",
                 },
                 { label: "Deno", slug: "sandboxes/providers/deno" },
+                { label: "Docker", slug: "sandboxes/providers/docker" },
               ],
             },
             {

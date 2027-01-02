@@ -59,6 +59,7 @@ typed questions in, a probability per answer out.
 | -------------------------------------------------- | :-------------------------------------: | :--------------------------: |
 | **Microsandbox**                                   | [✓](/sandboxes/providers/microsandbox/) |                              |
 | **Deno**                                           |     [✓](/sandboxes/providers/deno/)     |                              |
+| **Docker**                                         |    [✓](/sandboxes/providers/docker/)    |                              |
 | **CDP** (Chromium, obscura, hosted browser clouds) |                                         | [✓](/browser/providers/cdp/) |
 
 ### Messaging
@@ -235,6 +236,14 @@ Isolated microVM sandboxes for running model-generated code.
 Sandboxed code execution on the Deno runtime.
 
 - Sandbox: [Deno Sandbox](/sandboxes/providers/deno/)
+
+## Docker
+
+`@effect-uai/docker`
+
+Docker Sandboxes on your machine or in Docker Cloud (experimental).
+
+- Sandbox: [Docker Sandboxes](/sandboxes/providers/docker/)
 
 ## CDP
 

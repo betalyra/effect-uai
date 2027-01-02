@@ -3,8 +3,8 @@ import { PiArrowRight, PiPlus } from "react-icons/pi"
 import { RiOpenaiFill, RiSlackFill } from "react-icons/ri"
 import {
   SiAnthropic,
-  SiDeno,
   SiDiscord,
+  SiDocker,
   SiElevenlabs,
   SiGooglegemini,
   SiMistralai,
@@ -30,7 +30,7 @@ const providers: ReadonlyArray<Provider> = [
   { name: "Telegram", href: "/messenger/providers/telegram/", Icon: SiTelegram },
   { name: "Perplexity", href: "/search/providers/perplexity/", Icon: SiPerplexity },
   { name: "ElevenLabs", href: "/speech/providers/elevenlabs/", Icon: SiElevenlabs },
-  { name: "Deno", href: "/sandboxes/providers/deno/", Icon: SiDeno },
+  { name: "Docker", href: "/sandboxes/providers/docker/", Icon: SiDocker },
   { name: "Fal", href: "/image-generation/providers/fal/" },
   { name: "Firecrawl", href: "/web-reading/providers/firecrawl/" },
   { name: "Exa", href: "/search/providers/exa/" },
@@ -38,6 +38,7 @@ const providers: ReadonlyArray<Provider> = [
   { name: "Jina", href: "/embeddings/providers/jina/" },
   { name: "Inworld", href: "/speech/providers/inworld/" },
   { name: "Microsandbox", href: "/sandboxes/providers/microsandbox/" },
+  { name: "OpenShell", href: "/sandboxes/providers/openshell/" },
   { name: "TypeSafe AI", href: "/decisions/providers/typesafe-ai/" },
   { name: "CDP", href: "/browser/providers/cdp/" },
 ]
@@ -55,7 +56,7 @@ export default function ProvidersSection() {
       <div style={{ marginBottom: "2rem" }} className="flex items-baseline justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <h2 className="text-3xl font-bold tracking-tight text-foreground">
-            19 providers. Swap anytime.
+            {providers.length} providers. Swap anytime.
           </h2>
           <p className="max-w-2xl text-sm text-muted-foreground lg:text-base">
             Write against a shared interface and switch providers without touching your agent code.

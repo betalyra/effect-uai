@@ -86,6 +86,10 @@
       "types": "./dist/domain/Items.d.mts",
       "import": "./dist/domain/Items.mjs"
     },
+    "./ProviderOptions": {
+      "types": "./dist/domain/ProviderOptions.d.mts",
+      "import": "./dist/domain/ProviderOptions.mjs"
+    },
     "./Media": {
       "types": "./dist/domain/Media.d.mts",
       "import": "./dist/domain/Media.mjs"

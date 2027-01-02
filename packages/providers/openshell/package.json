@@ -1,16 +1,16 @@
 {
-  "name": "@effect-uai/deno",
+  "name": "@effect-uai/openshell",
   "version": "0.20.0",
-  "description": "Deno Sandbox provider (Firecracker microVMs on Deno Deploy) for @effect-uai/core.",
+  "description": "NVIDIA OpenShell policy-enforced sandbox provider for @effect-uai/core.",
   "keywords": [
     "agents",
     "ai",
-    "deno",
     "effect",
-    "microvm",
+    "nvidia",
+    "openshell",
     "sandbox"
   ],
-  "homepage": "https://github.com/betalyra/effect-uai/tree/main/packages/providers/deno",
+  "homepage": "https://github.com/betalyra/effect-uai/tree/main/packages/providers/openshell",
   "bugs": {
     "url": "https://github.com/betalyra/effect-uai/issues"
   },
@@ -19,7 +19,7 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/betalyra/effect-uai",
-    "directory": "packages/providers/deno"
+    "directory": "packages/providers/openshell"
   },
   "files": [
     "dist",
@@ -35,9 +35,9 @@
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
     },
-    "./DenoSandbox": {
-      "types": "./dist/DenoSandbox.d.mts",
-      "import": "./dist/DenoSandbox.mjs"
+    "./OpenShellSandbox": {
+      "types": "./dist/OpenShellSandbox.d.mts",
+      "import": "./dist/OpenShellSandbox.mjs"
     }
   },
   "publishConfig": {
@@ -48,13 +48,15 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@deno/sandbox": "^0.13.2",
+    "@ai-openshell/sdk": "^0.1.15",
+    "@connectrpc/connect": "^2.3.0",
     "@effect-uai/core": "workspace:*",
+    "@effect/vitest": "catalog:",
     "effect": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {
-    "@deno/sandbox": "^0.13.0",
+    "@ai-openshell/sdk": "^0.1.15",
     "@effect-uai/core": "workspace:>=0.5.0 <1",
     "effect": "catalog:peer"
   }

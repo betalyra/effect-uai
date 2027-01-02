@@ -1,9 +1,11 @@
 import { Array as Arr, Match, Option, Order, Result, Schema, pipe } from "effect"
 import { Base64 } from "effect/encoding"
+import type { InvalidRequest } from "@effect-uai/core/AiError"
 import * as Items from "@effect-uai/core/Items"
 import { JsonParseError } from "@effect-uai/core/JSONL"
 import * as ToolOutput from "@effect-uai/core/ToolOutput"
 import type { Turn } from "@effect-uai/core/Turn"
+import { options } from "./options.js"
 
 // ---------------------------------------------------------------------------
 // Wire schemas - subset of Anthropic Messages API we consume.
@@ -56,6 +58,7 @@ export type WireUsage = typeof WireUsage.Type
 type RequestTextContent = {
   readonly type: "text"
   readonly text: string
+  readonly cache_control?: CacheControl
 }
 
 type RequestToolResultContent = {
@@ -98,6 +101,7 @@ type RequestImageContent = {
   readonly source:
     | { readonly type: "url"; readonly url: string }
     | { readonly type: "base64"; readonly media_type: string; readonly data: string }
+  readonly cache_control?: CacheControl
 }
 
 type RequestUserContentBlock = RequestTextContent | RequestToolResultContent | RequestImageContent
@@ -186,25 +190,61 @@ const toolResult = (o: Items.ToolCallOutput): RequestToolResultContent => ({
   ...(o.isError === true && { is_error: true }),
 })
 
-const userContentBlock = (
-  block: Items.ContentBlock,
-): Result.Result<RequestUserContentBlock, void> =>
-  Match.value(block).pipe(
-    Match.discriminatorsExhaustive("type")({
-      input_text: (b) =>
-        b.text.length === 0
-          ? Result.failVoid
-          : Result.succeed({ type: "text" as const, text: b.text }),
-      input_image: (b) =>
-        Result.succeed({ type: "image" as const, source: imageSourceToWire(b.source) }),
-      // Assistant content; never appears on a user message in practice. Skip.
-      output_text: () => Result.failVoid,
-      // No assistant-image block here either. Dropped rather than relocated
-      // onto a user message, which is the caller's call: `Turn.imagesAsInput`.
-      output_image: () => Result.failVoid,
-      refusal: () => Result.failVoid,
-    }),
+const cacheControlOf = (
+  b: Items.InputText | Items.InputImage | Items.OutputText,
+): Result.Result<{ readonly cache_control?: CacheControl }, InvalidRequest> =>
+  Result.map(options.read(b), (o) =>
+    pipe(
+      o,
+      Option.flatMap((v) => Option.fromUndefinedOr(v.cacheControl)),
+      Option.match({
+        onNone: () => ({}),
+        onSome: (cc) => ({ cache_control: { type: "ephemeral" as const, ...cc } }),
+      }),
+    ),
   )
+
+/** A text block carrying the block's `cache_control`; none for empty text. */
+const textBlock = (
+  b: Items.InputText | Items.OutputText,
+): Result.Result<Option.Option<RequestTextContent>, InvalidRequest> =>
+  b.text.length === 0
+    ? Result.succeed(Option.none())
+    : Result.map(cacheControlOf(b), (cc) => Option.some({ type: "text", text: b.text, ...cc }))
+
+type UserBlock = Result.Result<Option.Option<RequestUserContentBlock>, InvalidRequest>
+
+const userContentBlock = Match.type<Items.ContentBlock>().pipe(
+  Match.discriminatorsExhaustive("type")({
+    input_text: (b): UserBlock => textBlock(b),
+    input_image: (b): UserBlock =>
+      Result.map(cacheControlOf(b), (cc) =>
+        Option.some({ type: "image", source: imageSourceToWire(b.source), ...cc }),
+      ),
+    // Assistant content; never appears on a user message in practice. Skip.
+    output_text: (): UserBlock => Result.succeed(Option.none()),
+    // No assistant-image block here either. Dropped rather than relocated
+    // onto a user message, which is the caller's call: `Turn.imagesAsInput`.
+    output_image: (): UserBlock => Result.succeed(Option.none()),
+    refusal: (): UserBlock => Result.succeed(Option.none()),
+  }),
+)
+
+/** Assistant and system text, one wire block per content block so markers stay put. */
+const textContentBlock = Match.type<Items.ContentBlock>().pipe(
+  Match.discriminatorsExhaustive("type")({
+    input_text: (b) => textBlock(b),
+    output_text: (b) => textBlock(b),
+    refusal: (b) => textBlock({ type: "output_text", text: b.text }),
+    input_image: (): Result.Result<Option.Option<RequestTextContent>, InvalidRequest> =>
+      Result.succeed(Option.none()),
+    output_image: (): Result.Result<Option.Option<RequestTextContent>, InvalidRequest> =>
+      Result.succeed(Option.none()),
+  }),
+)
+
+const textBlocks = (m: Items.Message) =>
+  Result.map(Result.all(m.content.map(textContentBlock)), Arr.getSomes)
 
 const parseJson = (s: string): Result.Result<unknown, JsonParseError> =>
   Result.try({
@@ -224,28 +264,29 @@ const roleBucket = (item: Items.HistoryItem): RoleBucket =>
     }),
   )
 
-const itemToUserBlocks = (item: Items.HistoryItem): ReadonlyArray<RequestUserContentBlock> =>
+type BlocksResult<B> = Result.Result<ReadonlyArray<B>, JsonParseError | InvalidRequest>
+
+const itemToUserBlocks = (item: Items.HistoryItem): BlocksResult<RequestUserContentBlock> =>
   Match.value(item).pipe(
     Match.discriminatorsExhaustive("type")({
-      message: (m): ReadonlyArray<RequestUserContentBlock> =>
-        m.role === "user" ? pipe(m.content, Arr.filterMap(userContentBlock)) : [],
-      function_call: (): ReadonlyArray<RequestUserContentBlock> => [],
-      function_call_output: (o): ReadonlyArray<RequestUserContentBlock> => [toolResult(o)],
-      reasoning: (): ReadonlyArray<RequestUserContentBlock> => [],
+      message: (m): BlocksResult<RequestUserContentBlock> =>
+        m.role === "user"
+          ? Result.map(Result.all(m.content.map(userContentBlock)), Arr.getSomes)
+          : Result.succeed([]),
+      function_call: (): BlocksResult<RequestUserContentBlock> => Result.succeed([]),
+      function_call_output: (o): BlocksResult<RequestUserContentBlock> =>
+        Result.succeed([toolResult(o)]),
+      reasoning: (): BlocksResult<RequestUserContentBlock> => Result.succeed([]),
     }),
   )
 
 const itemToAssistantBlocks = (
   item: Items.HistoryItem,
-): Result.Result<ReadonlyArray<RequestAssistantContentBlock>, JsonParseError> =>
+): BlocksResult<RequestAssistantContentBlock> =>
   Match.value(item).pipe(
     Match.discriminatorsExhaustive("type")({
-      message: (m): Result.Result<ReadonlyArray<RequestAssistantContentBlock>, JsonParseError> => {
-        const text = messageText(m)
-        return Result.succeed(
-          m.role === "assistant" && text.length > 0 ? [{ type: "text", text }] : [],
-        )
-      },
+      message: (m): BlocksResult<RequestAssistantContentBlock> =>
+        m.role === "assistant" ? textBlocks(m) : Result.succeed([]),
       function_call: (f) =>
         pipe(
           parseJson(f.arguments),
@@ -253,10 +294,7 @@ const itemToAssistantBlocks = (
             { type: "tool_use", id: f.call_id, name: f.name, input },
           ]),
         ),
-      function_call_output: (): Result.Result<
-        ReadonlyArray<RequestAssistantContentBlock>,
-        JsonParseError
-      > => Result.succeed([]),
+      function_call_output: (): BlocksResult<RequestAssistantContentBlock> => Result.succeed([]),
       reasoning: (r) => {
         const blocks: ReadonlyArray<RequestAssistantContentBlock> =
           r.summary !== undefined
@@ -323,29 +361,27 @@ const appendAssistant = (
 const groupStep = (
   acc: GroupAcc,
   item: Items.HistoryItem,
-): Result.Result<GroupAcc, JsonParseError> => {
-  const bucket = roleBucket(item)
-  if (bucket === "system") return Result.succeed(acc)
-  if (bucket === "user") {
-    return Result.succeed(appendUser(acc, itemToUserBlocks(item)))
-  }
-  return pipe(
-    itemToAssistantBlocks(item),
-    Result.map((blocks) => appendAssistant(acc, blocks)),
+): Result.Result<GroupAcc, JsonParseError | InvalidRequest> =>
+  Match.value(roleBucket(item)).pipe(
+    Match.when("system", () => Result.succeed(acc)),
+    Match.when("user", () => Result.map(itemToUserBlocks(item), (b) => appendUser(acc, b))),
+    Match.when("assistant", () =>
+      Result.map(itemToAssistantBlocks(item), (b) => appendAssistant(acc, b)),
+    ),
+    Match.exhaustive,
   )
-}
 
 /**
  * Group consecutive same-role items into Anthropic-shaped messages.
  * Anthropic requires strict user/assistant alternation; consecutive items
  * from the same role are folded into one message's `content`. Fails if any
  * `function_call.arguments` is not valid JSON, since Anthropic's wire shape
- * requires an object input.
+ * requires an object input, or if a block's Anthropic options don't decode.
  */
 const groupedMessages = (
   history: ReadonlyArray<Items.HistoryItem>,
-): Result.Result<ReadonlyArray<RequestMessage>, JsonParseError> => {
-  const initial: Result.Result<GroupAcc, JsonParseError> = Result.succeed({
+): Result.Result<ReadonlyArray<RequestMessage>, JsonParseError | InvalidRequest> => {
+  const initial: Result.Result<GroupAcc, JsonParseError | InvalidRequest> = Result.succeed({
     messages: [],
     currentRole: Option.none(),
     userBuf: [],
@@ -360,15 +396,21 @@ const groupedMessages = (
 const isSystemMessage = (item: Items.HistoryItem): item is Items.Message =>
   item.type === "message" && item.role === "system"
 
-const systemFromHistory = (history: ReadonlyArray<Items.HistoryItem>): Option.Option<string> => {
-  const texts = pipe(
-    history,
-    Arr.filterMap((item) =>
-      isSystemMessage(item) ? Result.succeed(messageText(item)) : Result.failVoid,
-    ),
-    Arr.filter((s) => s.length > 0),
-  )
-  return texts.length === 0 ? Option.none() : Option.some(texts.join("\n"))
+type System = string | ReadonlyArray<RequestTextContent>
+
+// Text blocks only when one carries `cache_control`: a plain string has no place for it.
+const systemFromHistory = (
+  history: ReadonlyArray<Items.HistoryItem>,
+): Result.Result<Option.Option<System>, InvalidRequest> => {
+  const messages = Arr.filter(history, isSystemMessage)
+  const texts = Arr.filter(messages.map(messageText), (s) => s.length > 0)
+  return Result.map(Result.all(messages.map(textBlocks)), (perMessage) => {
+    const blocks = perMessage.flat()
+    return Match.value(blocks.some((b) => b.cache_control !== undefined)).pipe(
+      Match.when(true, (): Option.Option<System> => Option.some(blocks)),
+      Match.orElse(() => (texts.length === 0 ? Option.none() : Option.some(texts.join("\n")))),
+    )
+  })
 }
 
 // Structured outputs take a JSON Schema subset: numeric and length bounds
@@ -432,7 +474,7 @@ export type RequestBody = {
   readonly model: string
   readonly messages: ReadonlyArray<RequestMessage>
   readonly max_tokens: number
-  readonly system?: string
+  readonly system?: System
   readonly temperature?: number
   readonly top_p?: number
   readonly top_k?: number
@@ -460,14 +502,17 @@ export const buildRequestBody = (params: {
   readonly userId: Option.Option<string>
   readonly outputConfig: Option.Option<Record<string, unknown>>
   readonly cacheControl: Option.Option<CacheControl>
-}): Result.Result<RequestBody, JsonParseError> =>
+}): Result.Result<RequestBody, JsonParseError | InvalidRequest> =>
   pipe(
-    groupedMessages(params.history),
-    Result.map((messages): RequestBody => ({
+    Result.all({
+      messages: groupedMessages(params.history),
+      system: systemFromHistory(params.history),
+    }),
+    Result.map(({ messages, system }): RequestBody => ({
       model: params.model,
       messages,
       max_tokens: params.maxTokens,
-      ...Option.match(systemFromHistory(params.history), {
+      ...Option.match(system, {
         onNone: () => ({}),
         onSome: (system) => ({ system }),
       }),

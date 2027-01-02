@@ -58,7 +58,8 @@ typed questions in, a probability per answer out.
 | Provider                                           |                 Sandbox                 |           Browser            |
 | -------------------------------------------------- | :-------------------------------------: | :--------------------------: |
 | **Microsandbox**                                   | [✓](/sandboxes/providers/microsandbox/) |                              |
-| **Deno**                                           |     [✓](/sandboxes/providers/deno/)     |                              |
+| **OpenShell**                                      |  [✓](/sandboxes/providers/openshell/)   |                              |
+| **Docker**                                         |    [✓](/sandboxes/providers/docker/)    |                              |
 | **CDP** (Chromium, obscura, hosted browser clouds) |                                         | [✓](/browser/providers/cdp/) |
 
 ### Messaging
@@ -228,13 +229,22 @@ Isolated microVM sandboxes for running model-generated code.
 
 - Sandbox: [Microsandbox](/sandboxes/providers/microsandbox/)
 
-## Deno
+## OpenShell
 
-`@effect-uai/deno`
+`@effect-uai/openshell`
 
-Sandboxed code execution on the Deno runtime.
+Sandboxes on your own NVIDIA OpenShell gateway, where code reaches only the
+hosts you allow and credentials stay on the gateway.
 
-- Sandbox: [Deno Sandbox](/sandboxes/providers/deno/)
+- Sandbox: [OpenShell](/sandboxes/providers/openshell/)
+
+## Docker
+
+`@effect-uai/docker`
+
+Docker Sandboxes on your machine or in Docker Cloud (experimental).
+
+- Sandbox: [Docker Sandboxes](/sandboxes/providers/docker/)
 
 ## CDP
 

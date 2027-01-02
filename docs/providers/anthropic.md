@@ -77,6 +77,26 @@ anthropicLayer({ apiKey, promptCaching: { ttl: "1h" } }) // default is 5m
 There is nothing to mark up per message; the cache point follows the
 conversation as it grows. It is off by default because it changes how you are billed.
 
+To cache a fixed prefix yourself, such as a long system prompt shared by
+calls with different user content, mark the block it ends on:
+
+```ts
+import { Anthropic } from "@effect-uai/anthropic"
+
+const history = [
+  Items.systemText({
+    text: longSharedPrompt,
+    providerOptions: Anthropic.cacheControl({ ttl: "1h" }),
+  }),
+  Items.userText(question),
+]
+```
+
+`cacheControl()` works on text and image blocks of any role, with or
+without `promptCaching`. Anthropic's rules apply: longer TTLs come before
+shorter ones, and with `promptCaching` on, a marked block's TTL must match
+it. Breaking either comes back as `AiError.InvalidRequest`.
+
 See Anthropic's [prompt caching guide][caching] for pricing, TTLs and
 per-model minimums.
 
@@ -145,7 +165,9 @@ codec handles the translation:
   → assistant message with `text`, `tool_use`, and `thinking` content
   blocks (in original order).
 - `Items.systemText(...)` messages → request-level `system` field, not
-  inserted into `messages`.
+  inserted into `messages`. It is one string unless a system block carries
+  `cacheControl`, then one text block per system block.
+- Each assistant `output_text` block is its own `text` block.
 - Consecutive same-role items are folded into one message's content,
   matching Anthropic's alternation requirement.
 - `function_call.arguments` is contractually a JSON string; the codec

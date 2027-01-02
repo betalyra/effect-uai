@@ -1,0 +1,21 @@
+{
+  "name": "@effect-uai/integration-sandbox-docker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@effect-uai/core": "link:../../packages/core",
+    "@effect-uai/docker": "link:../../packages/providers/docker",
+    "effect": "link:../../packages/core/node_modules/effect"
+  },
+  "devDependencies": {
+    "@effect/vitest": "link:../../packages/providers/docker/node_modules/@effect/vitest",
+    "@types/node": "link:../../node_modules/@types/node",
+    "typescript": "link:../../packages/providers/docker/node_modules/typescript",
+    "vitest": "link:../../packages/providers/docker/node_modules/vitest"
+  }
+}

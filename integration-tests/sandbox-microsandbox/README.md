@@ -16,18 +16,18 @@ as [`recipes-extras/`](../../recipes-extras/).
 - Linux with KVM **or** macOS on Apple Silicon
 - Node ≥ 22 (the SDK relies on `await using` / `Symbol.asyncDispose`)
 - The workspace built once from the repo root: `pnpm build`
-- `msb` runtime installed and running:
-
-  ```bash
-  npx microsandbox install   # one-time
-  msb server start
-  ```
+- Network access: the secret and allowlist tests call `postman-echo.com`,
+  `httpbin.org`, `example.com` and `www.iana.org`
 
 ## Run
 
 ```bash
 # install once
 pnpm -C integration-tests/sandbox-microsandbox install
+
+# install the microsandbox runtime once (into ~/.microsandbox)
+(cd integration-tests/sandbox-microsandbox &&
+  node --input-type=module -e 'import { ensureRuntime } from "microsandbox"; await ensureRuntime()')
 
 # run from the repo root (uses this folder's local vitest)
 pnpm test:integration
@@ -45,13 +45,12 @@ explained in [`recipes-extras/README.md`](../../recipes-extras/README.md).
 ## What it covers
 
 - Provisioning a sandbox bound to an Effect scope (auto-destroy on exit).
-- Shell `exec` with stdout capture and exit code.
-- Streaming `execStream` — stdout + stderr discrimination via tagged events.
+- `exec` with a shell string and with argv, env, cwd, stdin, timeout.
+- Streaming `execStream` and `spawn`, including stream stdin.
 - Filesystem write → read → list roundtrip.
-- `Sandbox.list` reporting the live sandbox before scope close.
-- Scope close calling `stop()` on the microVM (assert `Sandbox.list` no
-  longer reports it).
-- `exposePort` fails with `SandboxUnsupported`.
+- Secrets: placeholder in the guest, real value only in headers to a listed host.
+- Network allowlist, on a fresh and on a restored sandbox.
+- Volumes, snapshots and restore.
+- Detached sandboxes, and `attach` to a running and a stopped one.
 
-Not exercised here: secret injection, network policy, snapshots,
-persistent volumes, pause/resume — add focused tests if/when needed.
+Not exercised here: attaching to a paused sandbox.

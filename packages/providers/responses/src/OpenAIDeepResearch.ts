@@ -110,9 +110,12 @@ const transportFailure = (cause: unknown): AiError.AiError =>
   new AiError.Unavailable({ provider: "responses", raw: cause })
 
 // Deep research requires at least one data-source tool; default to web search.
-const submitBody = (request: OpenAIResearchRequest): Record<string, unknown> => ({
+const submitBody = (
+  request: OpenAIResearchRequest,
+  input: ReadonlyArray<Record<string, unknown>>,
+): Record<string, unknown> => ({
   model: request.model ?? "o3-deep-research",
-  input: itemsToInput(request.history),
+  input,
   background: true,
   store: true,
   tools: [{ type: "web_search_preview" }],
@@ -131,10 +134,11 @@ const submitJob = (
 ): Effect.Effect<ResearchJobRef, AiError.AiError, HttpClient.HttpClient> =>
   Effect.gen(function* () {
     const client = yield* HttpClient.HttpClient
+    const body = submitBody(request, yield* Effect.fromResult(itemsToInput(request.history)))
     const httpRequest = HttpClientRequest.post(`${resolveHost(cfg)}/responses`).pipe(
       HttpClientRequest.bearerToken(cfg.apiKey),
       HttpClientRequest.accept("text/event-stream"),
-      HttpClientRequest.bodyJsonUnsafe({ ...submitBody(request), stream: true }),
+      HttpClientRequest.bodyJsonUnsafe({ ...body, stream: true }),
     )
     const response = yield* client.execute(httpRequest).pipe(Effect.mapError(transportFailure))
     const id = yield* providerEventsOfResponse(response).pipe(
@@ -149,7 +153,7 @@ const submitJob = (
           new AiError.GenerationFailed({
             provider: "responses",
             message: "streaming create ended without a response id",
-            raw: submitBody(request),
+            raw: body,
           }),
         ),
       onSome: (value) => Effect.succeed(Job.jobRef<Turn>("responses", value)),

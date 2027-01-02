@@ -12,3 +12,8 @@ declare module "virtual:starlight/components/Pagination" {
   const Pagination: typeof import("@astrojs/starlight/components/Pagination.astro").default
   export default Pagination
 }
+
+// Starlight's code component ships as source and imports these untyped.
+declare module "virtual:astro-expressive-code/config"
+declare module "virtual:astro-expressive-code/api"
+declare module "virtual:astro-expressive-code/preprocess-config"

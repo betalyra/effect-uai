@@ -10,7 +10,8 @@ packages:
   # apps are deliberately NOT globbed here so a repo-wide install never pulls
   # their frameworks (Next.js, etc.); each installs standalone.
   - "!integration-tests/sandbox-microsandbox"
-  - "!integration-tests/sandbox-deno"
+  - "!integration-tests/sandbox-openshell"
+  - "!integration-tests/sandbox-docker"
 
 allowBuilds:
   esbuild: true
@@ -19,15 +20,15 @@ allowBuilds:
 # Single source of truth for versions shared across packages. Bump here, not in
 # each package.json. `catalog:` is resolved to the literal version on publish.
 catalog:
-  "@effect/platform-bun": 4.2.1
-  "@effect/platform-node": 4.2.1
-  "@effect/tsgo": ^0.48.1
-  "@effect/vitest": 4.2.1
+  "@effect/platform-bun": 4.2.3
+  "@effect/platform-node": 4.2.3
+  "@effect/tsgo": ^0.81.1
+  "@effect/vitest": 4.2.3
   "@types/node": ^26.2.0
   "@types/ws": ^8.5.13
-  effect: 4.2.1
+  effect: 4.2.3
   tsx: ^4.23.12
-  typescript: ^7.0.2
+  typescript: ^7.1.2
   vitest: ^5.0.3
   ws: ^8.18.0
 
@@ -36,11 +37,9 @@ catalogs:
   peer:
     effect: ">=4.1.0 <5.0.0"
     ws: ^8.0.0
-  # `astro check` (@astrojs/language-server 2.16.x, volar 2.4.x) crashes on TS 7.
-  # Drop this catalog once it supports TS 7.
-  astro:
-    typescript: ^6.0.3
 
+# Minutes (1 day). Setting it explicitly also makes the check strict.
+minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - "@effect/platform-bun@4.2.1"
   - "@effect/platform-deno@4.2.1"

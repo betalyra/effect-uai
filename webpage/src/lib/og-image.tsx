@@ -245,7 +245,7 @@ export async function createOgImage({ title, subtitle, eyebrow }: OgImageInput):
       height: 630,
       format: "png",
       fonts: fonts as any,
-      persistentImages: [{ src: "logo", data: logoData }],
+      images: [{ src: "logo", data: logoData }],
     },
   )
 }

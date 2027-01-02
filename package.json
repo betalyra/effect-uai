@@ -28,7 +28,8 @@
     "test:watch": "vitest",
     "test:integration": "integration-tests/sandbox-microsandbox/node_modules/.bin/vitest --root integration-tests/sandbox-microsandbox run",
     "test:integration:microsandbox": "integration-tests/sandbox-microsandbox/node_modules/.bin/vitest --root integration-tests/sandbox-microsandbox run",
-    "test:integration:deno": "integration-tests/sandbox-deno/node_modules/.bin/vitest --root integration-tests/sandbox-deno run",
+    "test:integration:openshell": "vitest --root integration-tests/sandbox-openshell run",
+    "test:integration:docker": "integration-tests/sandbox-docker/node_modules/.bin/vitest --root integration-tests/sandbox-docker run",
     "test:integration:tokenizer": "pnpm --filter @effect-uai/integration-tokenizer test",
     "typecheck": "pnpm -r typecheck",
     "typecheck:core": "pnpm --filter @effect-uai/core typecheck",
@@ -55,11 +56,11 @@
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "husky": "^9.1.7",
-    "oxfmt": "^0.64.0",
-    "tsdown": "^0.22.14",
+    "oxfmt": "^0.85.0",
+    "tsdown": "^0.23.13",
     "tsx": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
-  "packageManager": "pnpm@11.22.0"
+  "packageManager": "pnpm@12.31.0"
 }

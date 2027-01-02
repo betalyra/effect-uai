@@ -7,9 +7,7 @@ import { Brand } from "effect"
  * sites.
  *
  * `effect` itself has no byte-count primitive (only `Duration`), so we
- * own this here rather than leak provider-specific shapes (Deno's
- * template-literal `Memory`, Vercel's `mb`, Modal's `gpuMemory`, …)
- * through the cross-provider `Sandbox` request types.
+ * own this here rather than leak provider-specific shapes through the cross-provider `Sandbox` request types.
  *
  * @example
  * ```ts

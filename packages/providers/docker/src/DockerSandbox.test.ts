@@ -591,6 +591,8 @@ describe("files", () => {
             }),
           ),
         )
+        // A command that never reads stdin can exit before this write lands.
+        child.stdin.on("error", () => {})
         child.stdin.end(corrupt(stdin ?? new Uint8Array()))
       }),
     )

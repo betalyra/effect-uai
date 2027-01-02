@@ -1,16 +1,16 @@
 {
-  "name": "@effect-uai/deno",
+  "name": "@effect-uai/docker",
   "version": "0.20.0",
-  "description": "Deno Sandbox provider (Firecracker microVMs on Deno Deploy) for @effect-uai/core.",
+  "description": "Docker Sandboxes provider (local sbx daemon and Docker Cloud) for @effect-uai/core.",
   "keywords": [
     "agents",
     "ai",
-    "deno",
+    "docker",
     "effect",
     "microvm",
     "sandbox"
   ],
-  "homepage": "https://github.com/betalyra/effect-uai/tree/main/packages/providers/deno",
+  "homepage": "https://github.com/betalyra/effect-uai/tree/main/packages/providers/docker",
   "bugs": {
     "url": "https://github.com/betalyra/effect-uai/issues"
   },
@@ -19,7 +19,7 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/betalyra/effect-uai",
-    "directory": "packages/providers/deno"
+    "directory": "packages/providers/docker"
   },
   "files": [
     "dist",
@@ -35,9 +35,9 @@
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
     },
-    "./DenoSandbox": {
-      "types": "./dist/DenoSandbox.d.mts",
-      "import": "./dist/DenoSandbox.mjs"
+    "./DockerSandbox": {
+      "types": "./dist/DockerSandbox.d.mts",
+      "import": "./dist/DockerSandbox.mjs"
     }
   },
   "publishConfig": {
@@ -48,13 +48,17 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@deno/sandbox": "^0.13.2",
+    "@docker/sandbox-sdk": "^0.1.2",
     "@effect-uai/core": "workspace:*",
+    "@effect/vitest": "catalog:",
+    "@types/ws": "catalog:",
     "effect": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "ws": "catalog:"
   },
   "peerDependencies": {
-    "@deno/sandbox": "^0.13.0",
+    "@docker/sandbox-sdk": "^0.1.2",
     "@effect-uai/core": "workspace:>=0.5.0 <1",
     "effect": "catalog:peer"
   }

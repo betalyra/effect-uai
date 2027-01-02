@@ -409,7 +409,7 @@ export class Sandbox extends Context.Service<Sandbox, SandboxService>()(
 /**
  * Capability marker — provided by adapter Layers whose provider
  * supports a hostname-level egress allowlist (matching against host
- * names / wildcards, not just CIDRs). Vercel, Cloudflare, Deno,
+ * names / wildcards, not just CIDRs). Vercel, Cloudflare,
  * Microsandbox, Runloop, Anthropic srt ship this marker; Modal and
  * Daytona (CIDR-only) do not.
  *
@@ -423,7 +423,7 @@ export class SandboxHostnameAllowlist extends Context.Service<SandboxHostnameAll
 /**
  * Capability marker — adapter's provider supports proxy-layer
  * secret rewriting (header injection on outbound HTTPS to bound
- * hosts; the running code never sees the real value). Deno,
+ * hosts; the running code never sees the real value).
  * Cloudflare, E2B, Vercel (firewall transform), Microsandbox,
  * Runloop (Agent Gateway) ship this. Modal, Daytona, CodeSandbox
  * do not.
@@ -491,8 +491,7 @@ export class SandboxPty extends Context.Service<SandboxPty, void>()(
 /**
  * Capability marker — adapter accepts a user-supplied Dockerfile (or
  * OCI image build) instead of just a registry reference. Vercel does
- * not ship this (fixed AL2023). Deno does not (snapshots only).
- * Most others do.
+ * not ship this (fixed AL2023). Most others do.
  */
 export class SandboxCustomImage extends Context.Service<SandboxCustomImage, void>()(
   "@betalyra/effect-uai/capability/SandboxCustomImage",

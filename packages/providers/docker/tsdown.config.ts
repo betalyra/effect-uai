@@ -1,7 +1,8 @@
 import { defineConfig } from "tsdown"
 
 export default defineConfig({
-  entry: ["src/**/*.ts"],
+  // Tests stay out: their dev dependencies would be bundled into `dist`.
+  entry: ["src/**/*.ts", "!src/**/*.test.ts"],
   format: "esm",
   dts: { sourcemap: true },
   sourcemap: true,

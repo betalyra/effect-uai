@@ -50,12 +50,12 @@
   "devDependencies": {
     "@effect-uai/core": "workspace:*",
     "effect": "catalog:",
-    "microsandbox": "^0.6.12",
+    "microsandbox": "^0.8.7",
     "typescript": "catalog:"
   },
   "peerDependencies": {
     "@effect-uai/core": "workspace:>=0.5.0 <1",
     "effect": "catalog:peer",
-    "microsandbox": "^0.6.0"
+    "microsandbox": "^0.8.0"
   }
 }

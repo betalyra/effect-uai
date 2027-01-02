@@ -22,6 +22,7 @@
       "@effect-uai/microsandbox",
       "@effect-uai/mistral",
       "@effect-uai/openai",
+      "@effect-uai/openshell",
       "@effect-uai/perplexity",
       "@effect-uai/responses",
       "@effect-uai/retrieval",

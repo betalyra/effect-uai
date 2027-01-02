@@ -38,6 +38,7 @@ const providers: ReadonlyArray<Provider> = [
   { name: "Jina", href: "/embeddings/providers/jina/" },
   { name: "Inworld", href: "/speech/providers/inworld/" },
   { name: "Microsandbox", href: "/sandboxes/providers/microsandbox/" },
+  { name: "OpenShell", href: "/sandboxes/providers/openshell/" },
   { name: "TypeSafe AI", href: "/decisions/providers/typesafe-ai/" },
   { name: "CDP", href: "/browser/providers/cdp/" },
 ]

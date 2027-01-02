@@ -39,6 +39,8 @@ packages live under the `@effect-uai/*` scope:
 - [`@effect-uai/microsandbox`](https://www.npmjs.com/package/@effect-uai/microsandbox),
   [`@effect-uai/docker`](https://www.npmjs.com/package/@effect-uai/docker):
   local and hosted microVM sandboxes.
+- [`@effect-uai/openshell`](https://www.npmjs.com/package/@effect-uai/openshell):
+  sandboxes on your own NVIDIA OpenShell gateway.
 - [`@effect-uai/mcp`](https://www.npmjs.com/package/@effect-uai/mcp):
   MCP servers' tools as a toolkit.
 - [`@effect-uai/telegram`](https://www.npmjs.com/package/@effect-uai/telegram),

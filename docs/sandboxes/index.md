@@ -325,6 +325,7 @@ not by every provider that has snapshots.
 | Provider     | Snapshots | Volumes                             | Secrets                              | Hostname allowlist | Pause/Resume | Custom image | Port exposure                     |
 | ------------ | --------- | ----------------------------------- | ------------------------------------ | ------------------ | ------------ | ------------ | --------------------------------- |
 | Microsandbox | ✓         | ✓                                   | ✓                                    | ✓                  | no           | no           | no (create-time only)             |
+| OpenShell    | no        | no                                  | no (gateway-held)                    | ✓                  | no           | no           | ✓                                 |
 | Docker       | no        | no (typed tag mounts existing ones) | no (typed tag binds kit credentials) | no                 | no           | no (kits)    | ✓ cloud, typed tag only for local |
 
 More providers (Vercel, E2B, Modal, Cloudflare, Daytona) land as
@@ -348,6 +349,9 @@ Wire up an adapter:
 - **[Microsandbox](/sandboxes/providers/microsandbox/)**: local
   microVM runtime, no API key, runs against the `msb` daemon on your
   machine.
+- **[OpenShell](/sandboxes/providers/openshell/)**: sandboxes on your own
+  NVIDIA OpenShell gateway, with deny-by-default network policy, credentials
+  held by the gateway, and GPU support.
 - **[Docker Sandboxes](/sandboxes/providers/docker/)** (experimental):
   the `sbx` daemon on your machine or Docker Cloud behind the same
   code, with kits, host folders, and public preview URLs in the cloud.

@@ -1,0 +1,20 @@
+{
+  "name": "@effect-uai/integration-sandbox-openshell",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@effect-uai/core": "link:../../packages/core",
+    "@effect-uai/openshell": "link:../../packages/providers/openshell",
+    "effect": "link:../../packages/core/node_modules/effect"
+  },
+  "devDependencies": {
+    "@effect/vitest": "link:../../node_modules/@effect/vitest",
+    "@types/node": "link:../../node_modules/@types/node",
+    "typescript": "link:../../node_modules/typescript",
+    "vitest": "link:../../node_modules/vitest"
+  }
+}

@@ -56,10 +56,10 @@
     "@types/node": "catalog:",
     "husky": "^9.1.7",
     "oxfmt": "^0.64.0",
-    "tsdown": "^0.22.14",
+    "tsdown": "^0.23.13",
     "tsx": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
-  "packageManager": "pnpm@11.22.0"
+  "packageManager": "pnpm@12.31.0"
 }

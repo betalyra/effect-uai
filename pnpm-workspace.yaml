@@ -41,6 +41,8 @@ catalogs:
   astro:
     typescript: ^6.0.3
 
+# Minutes (1 day). Setting it explicitly also makes the check strict.
+minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - "@effect/platform-bun@4.2.1"
   - "@effect/platform-deno@4.2.1"

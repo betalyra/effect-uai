@@ -425,14 +425,7 @@ const execConfigure =
     return withTimeout.stdinBytes(toBuffer(request.stdin))
   }
 
-// ---------------------------------------------------------------------------
-// Stream stdin → SDK `ExecSink`. Takes the writer once, pumps each
-// chunk via `sink.write(Buffer)`, closes on stream completion. Errors
-// from the SDK side (sink already taken / closed / process exited
-// mid-stream) are mapped through {@link mapExecError}. Caller forks
-// this against a `Scope` so the pump dies with the spawn.
-// ---------------------------------------------------------------------------
-
+/** Writes the stream to the process and closes its stdin at the end. Fork it in the spawn's scope. */
 const feedStreamStdin = (
   handle: MsbExecHandle,
   stream: Stream.Stream<Uint8Array, never, never>,
@@ -447,7 +440,7 @@ const feedStreamStdin = (
             new SandboxError.SandboxInvalidRequest({
               provider: PROVIDER,
               param: "stdin",
-              reason: "stdin sink already taken — the SDK exposes it once per spawn",
+              reason: "stdin sink already taken: the SDK exposes it once per spawn",
             }),
           )
         : Stream.runForEach(stream, (chunk) =>
@@ -466,12 +459,7 @@ const feedStreamStdin = (
     ),
   )
 
-// ---------------------------------------------------------------------------
-// MsbExecEvent → Option<CoreExecEvent>. `started` carries the pid but
-// downstream observers don't need it — drop via `Option.none()`.
-// Duration is precomputed by the caller (Clock-based).
-// ---------------------------------------------------------------------------
-
+/** `started` has no counterpart in core, so it is dropped. */
 const execEventFromMsb = (event: MsbExecEvent, durationMs: number): Option.Option<CoreExecEvent> =>
   Match.value(event).pipe(
     Match.discriminators("kind")({
@@ -504,24 +492,14 @@ const adaptInstance = (msb: MsbSandbox): SandboxInstance => {
     Effect.gen(function* () {
       const { cmd, args } = yield* argv(request.cmd)
       const startedAt = yield* Clock.currentTimeMillis
-      // `asyncDispose` alone drops the relay connection but does NOT
-      // terminate the guest process — sleep / dev servers / watchers
-      // happily keep running. Explicitly kill first; both calls are
-      // safe to invoke on an already-exited handle.
+      // Killing a handle that already exited is safe.
       const handle = yield* Effect.acquireRelease(
         Effect.tryPromise({
           try: () => msb.execStreamWith(cmd, execConfigure(args, request)),
           catch: mapExecError,
         }),
-        (h) =>
-          Effect.tryPromise({
-            try: () => h.kill(),
-            catch: () => undefined,
-          }).pipe(Effect.ignore, Effect.andThen(Effect.promise(() => h[Symbol.asyncDispose]()))),
+        (h) => Effect.ignore(Effect.tryPromise({ try: () => h.kill(), catch: mapExecError })),
       )
-      // Stream stdin: fork a fiber that drains the user's stream into
-      // the SDK's `ExecSink`, closing on completion. Scoped to the
-      // caller's scope so it dies if the spawn is interrupted.
       if (stdinIsStream(request.stdin)) {
         yield* Effect.forkScoped(feedStreamStdin(handle, request.stdin))
       }
@@ -611,19 +589,21 @@ const adaptInstance = (msb: MsbSandbox): SandboxInstance => {
 // ---------------------------------------------------------------------------
 
 /** Dropping either field silently would lose a secret binding or keep the wrong sandbox. */
-const rejectOnRestore = (request: MicrosandboxCreateRequest) =>
-  Effect.gen(function* () {
-    if (Arr.isReadonlyArrayNonEmpty(request.secrets ?? []))
-      yield* unsupported(
-        "secrets",
-        "microsandbox can't bind secrets to a sandbox restored from a snapshot; boot from a registry image instead",
-      )
-    if (request.replace !== undefined && request.replace !== false)
-      yield* unsupported(
+const rejectOnRestore = (
+  request: MicrosandboxCreateRequest,
+): Effect.Effect<void, SandboxError.SandboxError> => {
+  if (Arr.isReadonlyArrayNonEmpty(request.secrets ?? []))
+    return unsupported(
+      "secrets",
+      "microsandbox can't bind secrets to a sandbox restored from a snapshot; boot from a registry image instead",
+    )
+  return request.replace === undefined || request.replace === false
+    ? Effect.void
+    : unsupported(
         "replace",
         "microsandbox can't replace a sandbox while restoring a snapshot; destroy the existing one first",
       )
-  })
+}
 
 const buildService = (config: MicrosandboxConfig): MicrosandboxSandboxService => {
   // Setters validate eagerly and throw, so folding is part of the fallible step.
@@ -695,26 +675,24 @@ const buildService = (config: MicrosandboxConfig): MicrosandboxSandboxService =>
         Effect.ignore(disown(handle)),
       ).pipe(Effect.map(adaptInstance)),
 
-    // `list()` is paginated from 0.6 on; walk the cursor so the
-    // service contract stays "every visible sandbox".
-    list: Effect.gen(function* () {
-      const refs: Array<SandboxRef> = []
-      let cursor: string | undefined
-      while (true) {
-        const page = yield* Effect.tryPromise({
-          try: () =>
-            cursor === undefined
-              ? MsbSandbox.list()
-              : MsbSandbox.listWith((l) => l.cursor(cursor as string)),
-          catch: createFailed,
-        })
-        refs.push(
-          ...Arr.map(page.sandboxes, (h): SandboxRef => ({ id: SandboxId(h.name), name: h.name })),
-        )
-        if (page.nextCursor === undefined) return refs
-        cursor = page.nextCursor
-      }
-    }),
+    list: Stream.paginate(Option.none<string>(), (cursor) =>
+      Effect.tryPromise({
+        try: () =>
+          Option.match(cursor, {
+            onNone: () => MsbSandbox.list(),
+            onSome: (next) => MsbSandbox.listWith((l) => l.cursor(next)),
+          }),
+        catch: createFailed,
+      }).pipe(
+        Effect.map(
+          ({ sandboxes, nextCursor }) =>
+            [sandboxes, Option.map(Option.fromUndefinedOr(nextCursor), Option.some)] as const,
+        ),
+      ),
+    ).pipe(
+      Stream.map((h): SandboxRef => ({ id: SandboxId(h.name), name: h.name })),
+      Stream.runCollect,
+    ),
 
     destroy: destroyById,
 
@@ -775,10 +753,7 @@ const buildService = (config: MicrosandboxConfig): MicrosandboxSandboxService =>
     },
 
     ports: {
-      // Defensive stub. The Layer doesn't ship `SandboxPortExposure`,
-      // so the free helper `Sandbox.exposePort` is a compile error
-      // against this provider. This stub only fires if a caller
-      // bypassed the marker and reached into `s.ports.expose` directly.
+      // Only reachable past the missing `SandboxPortExposure` marker.
       expose: () =>
         Effect.fail(
           new SandboxError.SandboxUnsupported({
@@ -796,34 +771,7 @@ const buildService = (config: MicrosandboxConfig): MicrosandboxSandboxService =>
 // Layer
 // ---------------------------------------------------------------------------
 
-/**
- * Layer that registers the Microsandbox adapter against the `Sandbox`
- * tag, with the capability markers Microsandbox actually supports.
- *
- * Shipped:
- * - {@link SandboxHostnameAllowlist} — `allowDomain` rules at the
- *   policy layer (TLS-edge inspection / DNS filtering).
- * - {@link SandboxSecretInjection} — `.secret(...)` placeholder
- *   substitution; the real value never enters the guest.
- * - {@link SandboxSnapshots}: live disk capture, restored as a new sandbox.
- * - {@link SandboxVolumes} — `Volume.builder(name)`.
- *
- * NOT shipped (calling those helpers fails at compile time):
- * - `SandboxPauseResume` — microsandbox's `stop()` + `Sandbox.start(name)`
- *   resumes a previously stopped sandbox from disk, but RAM/process
- *   state is lost. That's different semantics from E2B-style
- *   memory-preserving pause/resume which `SandboxPauseResume` is
- *   meant to denote.
- * - `SandboxCustomImage` — accepts OCI registry refs only.
- * - `SandboxPortExposure` — ports are forwarded at create time via the
- *   per-provider request; runtime `exposePort` is unavailable.
- * - `SandboxKernelSession`, `SandboxPty` — no Jupyter/REPL/PTY.
- */
-// Row-D guard: reject `BoundSecret.header` when callers route through
-// the generic `Sandbox.create` surface (the typed `MicrosandboxSandbox`
-// surface omits the field at the type level — row B). Microsandbox's
-// secret API doesn't accept arbitrary headers; silently dropping would
-// produce wrong outbound auth, so we fail loudly.
+/** Dropping `header` silently would send the wrong auth, so the generic surface refuses it. */
 const rejectCustomHeader = (
   secrets: CommonCreateRequest["secrets"],
 ): Effect.Effect<void, SandboxError.SandboxError> =>
@@ -846,6 +794,10 @@ const upcastService = (s: MicrosandboxSandboxService): SandboxService => ({
     ),
 })
 
+/**
+ * Registers the adapter under `MicrosandboxSandbox` and the generic `Sandbox`,
+ * with the markers for hostname allowlists, secrets, snapshots and volumes.
+ */
 export const layer = (config: MicrosandboxConfig = {}) => {
   const service = buildService(config)
   return Layer.mergeAll(

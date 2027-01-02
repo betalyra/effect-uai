@@ -1,14 +1,15 @@
 ---
 title: OpenShell
-description: "Run agent code on your own NVIDIA OpenShell gateway, with every outbound connection denied unless a policy allows it."
+description: "Run agent code on your own NVIDIA OpenShell gateway, where a sandbox reaches only the hosts you allow."
 ---
 
-[NVIDIA OpenShell](https://docs.nvidia.com/openshell/latest/) runs sandboxes
-on a gateway you operate: your laptop, a server, or a Kubernetes cluster. Code
-in a sandbox can reach only the files and hosts its policy names.
+[NVIDIA OpenShell](https://docs.nvidia.com/openshell/latest/) runs sandboxes on
+a gateway you operate: your laptop, a server, or a Kubernetes cluster. A sandbox
+can't reach anything you didn't allow, and your API keys stay on the gateway.
 
-Good fit for: agents that handle sensitive code or data, teams that already
-run a gateway, GPU workloads.
+Good fit for: agents that handle private code or data, teams that share a
+gateway, GPU workloads. Less good fit for: trying something out quickly, since
+you run the gateway yourself.
 
 ## Install
 
@@ -16,18 +17,44 @@ run a gateway, GPU workloads.
 pnpm add @effect-uai/core @effect-uai/openshell @ai-openshell/sdk effect
 ```
 
-You also need Node.js 20.3 or later and
-[a running gateway](https://docs.nvidia.com/openshell/latest/about/installation).
-Keep the SDK and the gateway on the same OpenShell release.
+You also need [a running gateway](https://docs.nvidia.com/openshell/latest/about/installation)
+and Node 20.3 or later. Keep the SDK and the gateway on the same OpenShell
+release.
 
 ## Wire it up
 
-Against a remote gateway with an OIDC token:
+A local gateway expects a client certificate. OpenShell keeps it in
+`~/.config/openshell/gateways/<name>/mtls`:
 
 ```ts
-import { Config, Effect, Layer } from "effect"
+import { readFileSync } from "node:fs"
+import { Effect, Redacted } from "effect"
+import * as Sandbox from "@effect-uai/core/Sandbox"
+import * as Image from "@effect-uai/core/SandboxImage"
+import * as Network from "@effect-uai/core/SandboxNetwork"
 import { layer as openShellLayer } from "@effect-uai/openshell/OpenShellSandbox"
 
+const provider = openShellLayer({
+  gateway: "https://localhost:17670",
+  caCert: readFileSync(`${mtls}/ca.crt`),
+  clientCert: readFileSync(`${mtls}/tls.crt`),
+  clientKey: Redacted.make(readFileSync(`${mtls}/tls.key`)),
+})
+
+const program = Effect.gen(function* () {
+  const sb = yield* Sandbox.create({
+    image: Image.registry("python:3.12"),
+    network: Network.allowHosts("api.github.com"),
+  })
+  return yield* sb.exec({ cmd: ["python", "-c", "print(2 + 2)"] })
+})
+
+await Effect.runPromise(program.pipe(Effect.scoped, Effect.provide(provider)))
+```
+
+For a remote gateway, pass a token instead:
+
+```ts
 const provider = Layer.unwrap(
   Effect.gen(function* () {
     const oidcToken = yield* Config.Redacted("OPENSHELL_TOKEN")
@@ -36,137 +63,83 @@ const provider = Layer.unwrap(
 )
 ```
 
-A local gateway expects a client certificate instead:
-
-```ts
-import { readFileSync } from "node:fs"
-import { Redacted } from "effect"
-
-const provider = openShellLayer({
-  gateway: "https://localhost:17670",
-  caCert: readFileSync(`${mtls}/ca.crt`),
-  clientCert: readFileSync(`${mtls}/tls.crt`),
-  clientKey: Redacted.make(readFileSync(`${mtls}/tls.key`)),
-})
-```
-
-Then create a sandbox and use it like any other:
-
-```ts
-const program = Effect.gen(function* () {
-  const sb = yield* Sandbox.create({
-    image: Image.registry("python:3.12"),
-    network: Network.allowHosts("api.github.com"),
-  })
-  yield* sb.files.write("/tmp/script.py", script)
-  return yield* sb.exec({ cmd: ["python", "/tmp/script.py"] })
-}).pipe(Effect.scoped, Effect.provide(provider))
-```
-
-The layer registers `Sandbox` for portable code and `OpenShellSandbox` for the
-[OpenShell options](#request-shape) below.
+The layer registers two tags: **`Sandbox`** for portable code, and
+**`OpenShellSandbox`** for the [options below](#request-shape). It connects on
+first use, so that's when a wrong address shows up.
 
 ## Config
 
-| Field                                     | Meaning                                                                      |
-| ----------------------------------------- | ---------------------------------------------------------------------------- |
-| `gateway`                                 | Gateway URL. Required.                                                       |
-| `caCert`                                  | CA certificate (PEM). Defaults to the system roots.                          |
-| `clientCert`, `clientKey`                 | mTLS client identity (PEM). Always set both.                                 |
-| `oidcToken`                               | A fixed OIDC token.                                                          |
-| `oidcTokenProvider`                       | A renewing one, such as `clientCredentials(...)` from the SDK.               |
-| `edgeToken`                               | Cloudflare Access token.                                                     |
-| `workspace`                               | Workspace for every operation. Defaults to `"default"`.                      |
-| `defaultImage`                            | Image for requests without one. Defaults to the gateway's image.             |
-| `readyTimeout`                            | How long `create` and `attach` wait, image pull included. Defaults to 5 min. |
-| `insecureSkipVerify`, `allowInsecureAuth` | Development only: skip TLS checks, send tokens over plain HTTP.              |
+| Field                     | Meaning                                                              |
+| ------------------------- | -------------------------------------------------------------------- |
+| `gateway`                 | Gateway URL. Required.                                               |
+| `caCert`                  | CA certificate (PEM). Defaults to the system's.                      |
+| `clientCert`, `clientKey` | Client certificate (PEM), always as a pair.                          |
+| `oidcToken`               | A fixed token.                                                       |
+| `oidcTokenProvider`       | One that renews, such as the SDK's `clientCredentials(...)`.         |
+| `edgeToken`               | Cloudflare Access token.                                             |
+| `workspace`               | OpenShell workspace. Defaults to `"default"`.                        |
+| `defaultImage`            | Image for requests without one. Defaults to the gateway's.           |
+| `readyTimeout`            | How long `create` waits, image pull included. Defaults to 5 minutes. |
 
-Use one of `oidcToken`, `oidcTokenProvider`, and `edgeToken`. The layer fails
-with `SandboxInvalidRequest` when credentials contradict each other. It does
-not contact the gateway, so a wrong address surfaces on your first operation.
-
-Already have an `OpenShellClient`? Use
-`layerFromClient(client.sandbox, { workspace })`.
+`insecureSkipVerify` and `allowInsecureAuth` turn off transport security, for
+development only. If you already have an `OpenShellClient`, use
+`layerFromClient(client.sandbox)`.
 
 ## Request shape
 
 ```ts
+import { OpenShellSandbox } from "@effect-uai/openshell/OpenShellSandbox"
+
+const openShell = yield * OpenShellSandbox
 const sb =
   yield *
-  Effect.flatMap(OpenShellSandbox, (openShell) =>
-    openShell.create({
-      image: Image.registry("python:3.12"),
-      name: "train-42",
-      labels: { team: "research" },
-      gpu: true,
-      providers: ["my-github"],
-      detached: true,
-    }),
-  )
+  openShell.create({
+    image: Image.registry("python:3.12"),
+    name: "train-42",
+    gpu: true,
+    providers: ["my-github"],
+    detached: true,
+  })
 ```
 
-On top of `image`, `env`, and `network`:
+| Field       | Meaning                                                                        |
+| ----------- | ------------------------------------------------------------------------------ |
+| `name`      | Also the sandbox's id. Keep it short: a gateway can limit it to 19 characters. |
+| `gpu`       | Request a GPU.                                                                 |
+| `providers` | [Credentials](#credentials) to attach.                                         |
+| `policy`    | [Your own policy](#set-finer-rules), instead of `network`.                     |
+| `detached`  | Keep the sandbox when the scope closes. Get it back with `Sandbox.attach(id)`. |
+| `labels`    | For filtering with the `openshell` CLI.                                        |
+| `workspace` | Overrides the layer's. The id is then `workspace/name`.                        |
 
-- **`name`**: the sandbox's name and id. The gateway picks one when omitted.
-  Keep it short: a gateway can limit it to 19 characters.
-- **`workspace`**: overrides the layer's workspace. The sandbox's id is then
-  `workspace/name`, which `attach` and `destroy` understand.
-- **`labels`**: for filtering with the `openshell` CLI.
-- **`gpu`**: request a GPU.
-- **`providers`**: [credentials](#credentials) to attach.
-- **`policy`**: an [OpenShell policy](#finer-rules-with-policy).
-- **`detached`**: keep the sandbox when the scope closes. Find it again with
-  `Sandbox.attach(id)` and clean up with `Sandbox.destroy(id)`.
-
-Sandboxes have no lifetime of their own: `timeout` on `Sandbox.create` fails
-with `SandboxUnsupported`. Close the scope to end one, or wrap your program in
-`Effect.timeout`.
-
-### Images
-
-On Docker and Podman gateways, the sandbox runs as the image's user, or as UID
-1000 when the image names none. An image that explicitly runs as root is
-rejected unless your `policy` sets a `process.runAsUser`. `files` needs `sh`
-and coreutils in the image.
+Your image needs a shell and the basic Unix tools. On Docker and Podman
+gateways, an image that runs as root is rejected unless your `policy` sets
+`process.runAsUser`.
 
 ## Network
 
-| You pass                  | The sandbox can reach                               |
-| ------------------------- | --------------------------------------------------- |
-| nothing                   | what the gateway's or the image's own policy allows |
-| `Network.blocked`         | nothing                                             |
-| `Network.allowHosts(...)` | those hosts on ports 443 and 80, from any program   |
-| `Network.allowCidrs(...)` | those ranges on ports 443 and 80, from any program  |
-| `Network.open`            | fails with `SandboxUnsupported`                     |
+| You pass                  | The sandbox can reach                          |
+| ------------------------- | ---------------------------------------------- |
+| nothing                   | what the gateway or the image allows           |
+| `Network.blocked`         | nothing                                        |
+| `Network.allowHosts(...)` | those hosts, on ports 443 and 80               |
+| `Network.allowCidrs(...)` | those address ranges, on ports 443 and 80      |
+| `Network.open`            | not available, fails with `SandboxUnsupported` |
 
-Without an image policy or an administrator's settings, "nothing" also means
-no access.
+- **Pass plain host names**, without `https://` or a port. For other ports, use
+  a [policy](#set-finer-rules).
+- **`*.example.com`** covers one level of subdomains, and `**.example.com` any
+  depth. Neither covers `example.com` itself.
+- **For a private network**, name the exact host or use a CIDR. Wildcards only
+  reach public addresses, and loopback is always blocked.
 
-- **Wildcards** need three labels: `*.example.com` works, `*.com` does not.
-  `*.example.com` does not cover `example.com` itself, and `*` stands for one
-  label. Use `**.example.com` for any depth.
-- **Bare names only.** `https://example.com` and `example.com:8443` are
-  rejected with `SandboxInvalidRequest`. For other ports use
-  [`policy`](#finer-rules-with-policy).
-- **Private addresses** are reachable through an exact host or a CIDR, not
-  through a wildcard host.
-- **Loopback and link-local ranges** are always blocked. A CIDR that overlaps
-  them, `0.0.0.0/0` included, is rejected with `SandboxInvalidRequest`.
+On a shared gateway, an administrator's global policy replaces what you pass
+here.
 
-A gateway administrator can apply a global policy. It replaces whatever you
-pass here.
+### Set finer rules
 
-### File access
-
-Passing `network` gives the sandbox OpenShell's default file access: read-only
-system directories such as `/usr` and `/etc`, and read-write on the working
-directory and `/tmp`. This replaces a policy that is built into the image. If
-your image ships one, or you need other paths, pass `policy` instead.
-
-### Finer rules with `policy`
-
-`policy` takes OpenShell's own policy, so you can limit access per program,
-port, or HTTP method:
+With `policy` you decide which program may talk to which host, port or HTTP
+method. Here only `psql` can reach the database:
 
 ```ts
 openShell.create({
@@ -187,16 +160,18 @@ openShell.create({
 })
 ```
 
-It is the whole policy, so list the file paths your programs need. An empty
-`binaries` list allows no program. `policy` and `network` are exclusive:
-passing both fails with `SandboxInvalidRequest`. See the
+This is the whole policy, so list every path your programs need. The
 [policy reference](https://docs.nvidia.com/openshell/latest/how-it-works/policies/schema)
-for every field.
+has every field. `network` and `policy` can't be combined.
+
+`network` comes with OpenShell's default file access: system folders read-only,
+the working directory and `/tmp` writable. If your image ships its own policy,
+`network` replaces it, so use `policy` there.
 
 ## Credentials
 
-The gateway holds your credentials, and code in the sandbox sees placeholders.
-Store one with the CLI, then attach it by name:
+Store a credential on the gateway once, then attach it by name. Code in the
+sandbox only ever sees a placeholder:
 
 ```sh
 openshell provider create --name my-github --type github --from-existing
@@ -206,41 +181,9 @@ openshell provider create --name my-github --type github --from-existing
 openShell.create({ providers: ["my-github"] })
 ```
 
-An attached provider also opens the hosts in its profile, on top of your
-`network`. Combining `providers` with `Network.blocked` is rejected for that
-reason.
-
-`secrets` on `Sandbox.create` fails with `SandboxUnsupported`.
-
-## Running processes
-
-Commands run without a login shell, so profile files never change their
-output. A string `cmd` goes through `sh -c`.
-
-- **Stopping.** `kill`, a closed scope, and an exec `timeout` send `SIGKILL`
-  to the command and the children in its process group. A child that starts
-  its own session with `setsid` survives until the sandbox is destroyed.
-- **After `kill`**, `exit` and `events` fail with `SandboxExecFailed`, because
-  the gateway reports no exit code for a cancelled command.
-- **Read the events of chatty processes.** Unread output pauses the process
-  once the buffers fill. Fork `Stream.runDrain(process.events)` if you do not
-  need it.
-- **stdin** is limited to 4 MiB for a string or bytes. A stream can be longer,
-  but the command ends with exit code 74 if it falls more than 4 MiB behind.
-- **`pid` is always `0`.**
-
-## Files
-
-`files` works with any path and any bytes, and `write` splits large contents
-for you. A few details:
-
-- The policy decides what is writable. Stay in the working directory or `/tmp`
-  by default.
-- `mkdir` creates missing parents. `write` does not.
-- `remove` takes a file or an empty directory. For a tree, run
-  `sb.exec({ cmd: ["rm", "-rf", "--", path] })`.
-- A write above 2 MiB happens in steps, so other processes can see a partial
-  file.
+A credential also opens the hosts it's for, on top of your `network`. That's why
+it can't be combined with `Network.blocked`. The portable `secrets` field fails
+with `SandboxUnsupported`.
 
 ## Expose a port
 
@@ -249,41 +192,38 @@ yield * sb.spawn({ cmd: ["python", "-m", "http.server", "8080", "--bind", "127.0
 const { url } = yield * Sandbox.exposePort(sb, 8080)
 ```
 
-The server must listen on loopback and speak HTTP. Use the URL as returned: a
-local gateway answers only on your machine, and a gateway that requires client
-certificates requires them here too. Otherwise anyone who can reach the gateway
-can open the URL, so authenticate in your application.
+Your server has to speak HTTP and listen on `127.0.0.1`. Unless the gateway asks
+for client certificates, anyone who can reach it can open the URL, so add your
+own authentication.
+
+## Good to know
+
+- **No lifetime limit.** `timeout` on `Sandbox.create` fails with
+  `SandboxUnsupported`. Close the scope, or wrap your program in
+  `Effect.timeout`.
+- **After `kill`**, `exit` and `events` fail with `SandboxExecFailed`: OpenShell
+  reports no exit code for a killed process.
+- **Unread output pauses a process.** Read `events`, or fork
+  `Stream.runDrain(process.events)`.
+- **stdin** takes up to 4 MiB at once. Write a file for more.
+- **Files.** `write` needs an existing parent folder, and `remove` takes a file
+  or an empty one.
+- **A failed start can leave a sandbox behind** while the gateway is still
+  pulling a large image. You'll see a warning in the log; remove it with
+  `openshell sandbox delete`.
 
 ## Capabilities
 
-| Marker                     | Shipped | Notes                                               |
-| -------------------------- | ------- | --------------------------------------------------- |
-| `SandboxHostnameAllowlist` | ✓       | Hosts and CIDRs, on ports 443 and 80.               |
-| `SandboxPortExposure`      | ✓       | HTTP, through the gateway.                          |
-| `SandboxSecretInjection`   | no      | Attach [gateway credentials](#credentials) by name. |
-| `SandboxSnapshots`         | no      |                                                     |
-| `SandboxVolumes`           | no      |                                                     |
-| `SandboxPauseResume`       | no      |                                                     |
-| `SandboxCustomImage`       | no      | Push to a registry the gateway can pull from.       |
-| `SandboxKernelSession`     | no      |                                                     |
-| `SandboxPty`               | no      |                                                     |
+| Marker                     | Shipped | Notes                                     |
+| -------------------------- | ------- | ----------------------------------------- |
+| `SandboxHostnameAllowlist` | ✓       | CIDRs too, on ports 443 and 80.           |
+| `SandboxPortExposure`      | ✓       | HTTP only.                                |
+| `SandboxSecretInjection`   | no      | Attach [credentials](#credentials).       |
+| `SandboxSnapshots`         | no      |                                           |
+| `SandboxVolumes`           | no      |                                           |
+| `SandboxCustomImage`       | no      | Push to a registry your gateway can pull. |
 
-## Errors
+## See also
 
-| What happened                                                       | Error                                |
-| ------------------------------------------------------------------- | ------------------------------------ |
-| Missing or refused credentials                                      | `SandboxAuthFailed`                  |
-| Name already taken                                                  | `SandboxAlreadyExists`               |
-| Sandbox does not exist                                              | `SandboxNotFound`                    |
-| Not ready within `readyTimeout`                                     | `SandboxTimeout` (`create`/`attach`) |
-| Exec `timeout` exceeded                                             | `SandboxTimeout` (`exec`)            |
-| Request or policy the gateway rejects                               | `SandboxInvalidRequest`              |
-| Gateway limit reached                                               | `SandboxQuotaExceeded`               |
-| `timeout`, `secrets`, `volumes`, snapshot, Dockerfile, open network | `SandboxUnsupported`                 |
-| A file operation failed                                             | `SandboxExecFailed`, with the reason |
-| Gateway unreachable, image pull failed                              | `SandboxCreateFailed`                |
-
-A sandbox that never becomes ready is deleted for you. The gateway refuses
-that while it is still starting the sandbox, for example during a long image
-pull. The adapter then logs a warning, and you remove it later with
-`openshell sandbox delete`.
+- [Sandboxes](/sandboxes/): running commands, files and lifetimes, for every
+  provider.

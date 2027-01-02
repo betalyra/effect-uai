@@ -59,7 +59,7 @@ pnpm add @effect-uai/typesafe-ai       # TypeSafe AI Jev decision model (classif
 pnpm add @effect-uai/retrieval         # Chunking, rank fusion, Hugging Face tokenizer
 pnpm add @effect-uai/elevenlabs        # ElevenLabs speech (TTS + STT, multi-speaker dialogue)
 pnpm add @effect-uai/inworld           # Inworld speech (TTS + STT)
-pnpm add @effect-uai/microsandbox      # Local Firecracker microVMs for sandboxed code
+pnpm add @effect-uai/microsandbox      # Local microVMs for sandboxed code
 pnpm add @effect-uai/docker            # Docker Sandboxes, local (sbx) or Docker Cloud (+ @docker/sandbox-sdk)
 pnpm add @effect-uai/openshell         # Policy-enforced sandboxes on your own NVIDIA OpenShell gateway
 pnpm add @effect-uai/mcp               # MCP client: a server's tools as a Toolkit

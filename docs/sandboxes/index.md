@@ -70,7 +70,9 @@ Image.dockerfile("FROM ubuntu...") // build custom (advanced, provider-dependent
 `auto` is "I don't care, give me your default": works on providers
 with a fixed base, errors on providers that require an explicit ref.
 For most agent work, you'll reach for `Image.registry(...)` with a
-slim official image (`python:3.12`, `node:22`, `alpine`).
+slim official image (`python:3.12`, `node:22`, `alpine`). Docker Sandboxes
+are the exception: they boot [kits](/sandboxes/providers/docker/#pick-what-to-boot)
+instead of images.
 
 ## CPU, memory, and other sizing knobs
 
@@ -173,12 +175,11 @@ const sb =
   })
 ```
 
-Inside the sandbox, code reads a **placeholder** that looks like the
-secret but isn't, e.g. Microsandbox exposes `$MSB_OPENAI_KEY`. When
-the guest makes an HTTPS request to a host in `hosts`, the provider's
-egress proxy substitutes the real value into the `Authorization`
-header on the way out. The guest never holds the real string; logs,
-`env`, and process inspection can't leak it.
+Inside the sandbox, `$OPENAI_KEY` holds a **placeholder**. Code puts it
+in a request header as if it were the real key. When the request goes
+over HTTPS to a host in `hosts`, the real value is swapped in on the way
+out. The guest never holds the real string; logs, `env`, and process
+inspection can't leak it.
 
 Three things to know:
 
@@ -188,9 +189,11 @@ Three things to know:
 - **`value` is `Redacted.Redacted`, never raw `string`.** It stays
   redacted in logs and traces until the adapter unwraps it for the
   proxy.
-- **Capability-gated.** Providers without proxy-layer rewriting (Modal,
-  Daytona, CodeSandbox) don't ship the `SandboxSecretInjection`
-  marker: calls fail at `Effect.provide` with a type error.
+- **Not every provider takes `secrets`.** OpenShell and Docker keep
+  credentials on their side and attach them by name or id, so `secrets`
+  fails with `SandboxUnsupported` there. See
+  [OpenShell](/sandboxes/providers/openshell/#credentials) and
+  [Docker](/sandboxes/providers/docker/#credentials).
 
 ## Restrict network traffic
 
@@ -215,12 +218,15 @@ const sb =
   })
 ```
 
-`open` doesn't mean "anything goes": most providers still block
-private ranges by default; it just means "don't layer extra rules on
-top." Use `blocked` for sandboxes that should never call out (running
-fully untrusted code with no API needs). Hostname allowlists require
-the `SandboxHostnameAllowlist` capability; CIDR allowlists work
-everywhere.
+Use `blocked` for sandboxes that should never call out, such as
+untrusted code with no API needs. `open` means "add no rules of mine",
+not "anything goes": private ranges usually stay blocked.
+
+**Always set `network` when it matters.** Without it you get the
+provider's default, and those differ: a Microsandbox can reach the
+public internet, an OpenShell sandbox usually nothing, and a Docker
+sandbox whatever your Docker policies allow. A provider that can't
+enforce what you ask for fails with `SandboxUnsupported`.
 
 ---
 
@@ -275,15 +281,14 @@ const sb =
 const sb = yield * Sandbox.attach(SandboxId("agent-sandbox"))
 ```
 
-- `detached: true` is a **provider-specific** create flag (Microsandbox
-  and Docker ship it today). The scope finalizer drops the connection without
-  destroying the sandbox.
+- `detached: true` lives on the typed tag. Microsandbox, OpenShell and
+  Docker all have it. Closing the scope then leaves the sandbox running.
 - `Sandbox.attach(id)` re-acquires an existing sandbox. The handle is
   scoped, but the finalizer detaches rather than destroys.
 - Pair `detached` with an explicit `name` so `attach` has a stable
   id to look up. On Docker the name is only a label: keep `sb.id`.
 - Cleanup is now your job: `Sandbox.destroy(id)` from anywhere, or
-  the provider's CLI (`msb sandbox stop ...`).
+  the provider's CLI (`msb`, `openshell`, `sbx`).
 
 ## Volumes and snapshots
 
@@ -316,17 +321,26 @@ const warm = yield * Sandbox.create({ image: Image.snapshot(snapId) })
 
 Snapshots are **not** pause/resume. Restoring a snapshot gives you a
 fresh sandbox id with the same filesystem: RAM and running processes
-are lost. In-place pause that preserves both lives behind a separate
-marker (`SandboxPauseResume`), supported by E2B and CodeSandbox but
-not by every provider that has snapshots.
+are lost.
 
 ## Provider matrix
 
-| Provider     | Snapshots | Volumes                             | Secrets                              | Hostname allowlist | Pause/Resume | Custom image | Port exposure                     |
-| ------------ | --------- | ----------------------------------- | ------------------------------------ | ------------------ | ------------ | ------------ | --------------------------------- |
-| Microsandbox | ✓         | ✓                                   | ✓                                    | ✓                  | no           | no           | no (create-time only)             |
-| OpenShell    | no        | no                                  | no (gateway-held)                    | ✓                  | no           | no           | ✓                                 |
-| Docker       | no        | no (typed tag mounts existing ones) | no (typed tag binds kit credentials) | no                 | no           | no (kits)    | ✓ cloud, typed tag only for local |
+| What you need                | [Microsandbox](/sandboxes/providers/microsandbox/) | [OpenShell](/sandboxes/providers/openshell/) | [Docker](/sandboxes/providers/docker/) |
+| ---------------------------- | -------------------------------------------------- | -------------------------------------------- | -------------------------------------- |
+| Runs on                      | your machine                                       | your gateway                                 | your machine or Docker Cloud           |
+| Boots from                   | any OCI image                                      | any OCI image                                | Docker kits                            |
+| Keys the code can't read     | ✓ `secrets`                                        | ✓ `providers`, stored on the gateway         | ✓ `credentials`, for your kits         |
+| Limit which hosts it reaches | ✓ `network`                                        | ✓ `network` or `policy`                      | `policyIds`, set up in Docker          |
+| Keep files between sandboxes | ✓ volumes                                          | no                                           | ✓ existing volumes                     |
+| Work on a folder of yours    | no                                                 | no                                           | ✓ on your machine                      |
+| Snapshots                    | ✓                                                  | no                                           | no                                     |
+| Open a port                  | no                                                 | ✓                                            | ✓                                      |
+| GPU                          | no                                                 | ✓                                            | no                                     |
+
+`secrets`, `network`, volumes, snapshots and ports work through the
+portable `Sandbox` tag, except Docker's volumes and local ports. The other
+options are on each provider's typed tag. You can't pause a sandbox through
+effect-uai yet.
 
 More providers (Vercel, E2B, Modal, Cloudflare, Daytona) land as
 their adapters ship; the matrix grows downward, not the API surface.
@@ -344,14 +358,12 @@ their adapters ship; the matrix grows downward, not the API surface.
 
 ## Next step
 
-Wire up an adapter:
+Pick a provider:
 
-- **[Microsandbox](/sandboxes/providers/microsandbox/)**: local
-  microVM runtime, no API key, runs against the `msb` daemon on your
-  machine.
-- **[OpenShell](/sandboxes/providers/openshell/)**: sandboxes on your own
-  NVIDIA OpenShell gateway, with deny-by-default network policy, credentials
-  held by the gateway, and GPU support.
+- **[Microsandbox](/sandboxes/providers/microsandbox/)**: the quickest
+  start. MicroVMs on your machine, no account and no daemon.
+- **[OpenShell](/sandboxes/providers/openshell/)**: your own gateway,
+  when you need tight control over what agents reach, or GPUs.
 - **[Docker Sandboxes](/sandboxes/providers/docker/)** (experimental):
-  the `sbx` daemon on your machine or Docker Cloud behind the same
-  code, with kits, host folders, and public preview URLs in the cloud.
+  the same program on your machine or in Docker Cloud, with access to
+  your project folder and preview URLs.

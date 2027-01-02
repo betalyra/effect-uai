@@ -10,6 +10,7 @@ packages:
   # apps are deliberately NOT globbed here so a repo-wide install never pulls
   # their frameworks (Next.js, etc.); each installs standalone.
   - "!integration-tests/sandbox-microsandbox"
+  - "!integration-tests/sandbox-docker"
 
 allowBuilds:
   esbuild: true

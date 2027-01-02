@@ -448,6 +448,7 @@ export default defineConfig({
                   label: "Microsandbox",
                   slug: "sandboxes/providers/microsandbox",
                 },
+                { label: "Docker", slug: "sandboxes/providers/docker" },
               ],
             },
             {

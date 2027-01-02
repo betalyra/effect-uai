@@ -28,6 +28,7 @@
     "test:watch": "vitest",
     "test:integration": "integration-tests/sandbox-microsandbox/node_modules/.bin/vitest --root integration-tests/sandbox-microsandbox run",
     "test:integration:microsandbox": "integration-tests/sandbox-microsandbox/node_modules/.bin/vitest --root integration-tests/sandbox-microsandbox run",
+    "test:integration:docker": "integration-tests/sandbox-docker/node_modules/.bin/vitest --root integration-tests/sandbox-docker run",
     "test:integration:tokenizer": "pnpm --filter @effect-uai/integration-tokenizer test",
     "typecheck": "pnpm -r typecheck",
     "typecheck:core": "pnpm --filter @effect-uai/core typecheck",

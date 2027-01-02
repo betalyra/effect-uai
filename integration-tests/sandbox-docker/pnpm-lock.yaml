@@ -1,0 +1,32 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      '@effect-uai/core':
+        specifier: link:../../packages/core
+        version: link:../../packages/core
+      '@effect-uai/docker':
+        specifier: link:../../packages/providers/docker
+        version: link:../../packages/providers/docker
+      effect:
+        specifier: link:../../packages/core/node_modules/effect
+        version: link:../../packages/core/node_modules/effect
+    devDependencies:
+      '@effect/vitest':
+        specifier: link:../../packages/providers/docker/node_modules/@effect/vitest
+        version: link:../../packages/providers/docker/node_modules/@effect/vitest
+      '@types/node':
+        specifier: link:../../node_modules/@types/node
+        version: link:../../node_modules/@types/node
+      typescript:
+        specifier: link:../../packages/providers/docker/node_modules/typescript
+        version: link:../../packages/providers/docker/node_modules/typescript
+      vitest:
+        specifier: link:../../packages/providers/docker/node_modules/vitest
+        version: link:../../packages/providers/docker/node_modules/vitest

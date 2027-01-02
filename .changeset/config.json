@@ -10,6 +10,7 @@
       "@effect-uai/chat-completions",
       "@effect-uai/core",
       "@effect-uai/discord",
+      "@effect-uai/docker",
       "@effect-uai/elevenlabs",
       "@effect-uai/exa",
       "@effect-uai/fal",

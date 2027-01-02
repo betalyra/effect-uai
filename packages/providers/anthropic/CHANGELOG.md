@@ -1,5 +1,12 @@
 # @effect-uai/anthropic
 
+## 0.20.0
+
+### Patch Changes
+
+- 3f513c6: `AnthropicModel` lists the current models: `claude-fable-5-2`, `claude-fable-5-1`, `claude-fable-5`, `claude-opus-5-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-sonnet-5-5`, `claude-sonnet-5` and `claude-haiku-5-5` join; the retired `claude-opus-4-1` and `claude-sonnet-4-5` leave. Type only: any model id string was already accepted. The 5.x and Fable models think adaptively by default and reject a `thinking` budget, so leave `thinking` unset for them.
+- 708fe45: Fix: structured output with a `Schema.Int` (or any numeric or length bound) no longer fails with `InvalidRequest`. Anthropic rejects `minimum`, `maximum`, `minLength`, `maxLength`, `maxItems` and `minItems` above 1 in `output_config.format`, so they are left off the wire. The schema's decoder still enforces them on the response.
+
 ## 0.19.1
 
 ### Patch Changes

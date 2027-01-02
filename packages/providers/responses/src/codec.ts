@@ -125,6 +125,7 @@ export type WireOutputItem = typeof WireOutputItem.Type
 
 const WireInputTokensDetails = Schema.Struct({
   cached_tokens: Schema.optional(Schema.NullOr(Schema.Number)),
+  cache_write_tokens: Schema.optional(Schema.NullOr(Schema.Number)),
 })
 
 const WireOutputTokensDetails = Schema.Struct({
@@ -424,11 +425,15 @@ const stopReasonFromCompleted = (payload: WireResponseCompleted): Turn["stop_rea
 const cachedTokens = (payload: WireResponseCompleted): number | undefined =>
   payload.usage?.input_tokens_details?.cached_tokens ?? undefined
 
+const cacheWriteTokens = (payload: WireResponseCompleted): number | undefined =>
+  payload.usage?.input_tokens_details?.cache_write_tokens ?? undefined
+
 const reasoningTokens = (payload: WireResponseCompleted): number | undefined =>
   payload.usage?.output_tokens_details?.reasoning_tokens ?? undefined
 
 export const turnFromCompleted = (payload: WireResponseCompleted): Turn => {
   const cached = cachedTokens(payload)
+  const cacheWrite = cacheWriteTokens(payload)
   const reasoning = reasoningTokens(payload)
   return {
     items: (payload.output ?? []).flatMap(wireItemToItem),
@@ -442,8 +447,11 @@ export const turnFromCompleted = (payload: WireResponseCompleted): Turn => {
       ...(payload.usage?.total_tokens !== undefined && {
         total_tokens: payload.usage.total_tokens,
       }),
-      ...(cached !== undefined && {
-        input_tokens_details: { cached_tokens: cached },
+      ...((cached !== undefined || cacheWrite !== undefined) && {
+        input_tokens_details: {
+          ...(cached !== undefined && { cached_tokens: cached }),
+          ...(cacheWrite !== undefined && { cache_write_tokens: cacheWrite }),
+        },
       }),
       ...(reasoning !== undefined && {
         output_tokens_details: { reasoning_tokens: reasoning },

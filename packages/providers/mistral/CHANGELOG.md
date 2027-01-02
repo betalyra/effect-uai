@@ -1,5 +1,11 @@
 # @effect-uai/mistral
 
+## 0.20.0
+
+### Patch Changes
+
+- @effect-uai/chat-completions@0.20.0
+
 ## 0.19.1
 
 ### Patch Changes

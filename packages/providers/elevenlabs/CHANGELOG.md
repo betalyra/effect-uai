@@ -1,5 +1,11 @@
 # @effect-uai/elevenlabs
 
+## 0.20.0
+
+### Patch Changes
+
+- 708fe45: Fix: the common `speed` on a synthesize request reaches ElevenLabs as `voice_settings.speed`. It used to be dropped silently. An explicit `voiceSettings.speed` still wins.
+
 ## 0.19.1
 
 ## 0.19.0

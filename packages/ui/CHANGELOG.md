@@ -1,5 +1,46 @@
 # @effect-uai/ui
 
+## 0.20.0
+
+### Minor Changes
+
+- 9b61bb5: Browser media and speech projections for live sessions.
+
+  - **`@effect-uai/ui/Media`** (browser only, not in the index): `mic`, `camera`, `level` and `pcmPlayer` as Effect streams and scoped resources. Their AudioWorklets ship as files (`@effect-uai/ui/worklets/mic`, `…/player`); the app gives each a URL the way its build does (Vite `?url`, webpack `new URL(…, import.meta.url)`, or a route it serves) and passes it as `worklet`. For a custom audio graph, the parts are exported: `loadWorklet`, `micNode` / `framesFrom`, `playerNode` / `playerFrom`. Fixes the worklets the recipes used to copy: the mic averages each output sample's window instead of picking samples, the player warms up again after an underrun, starts a reply shorter than its warmup, and carries an odd byte across chunks.
+  - **`Projection.fromTranscript` / `transcriptStep`**: a live transcript as one `data` entry per utterance (`Projection.Utterance`).
+  - **`Projection.fromRealtime` / `realtimeStep`**: a realtime session as frames; each response a run with its own audio channel, a barge-in `run-stopped { reason: "barge-in" }`, abandoned tool calls closed as cancelled.
+  - **`Input.Playback`**: the upstream message for how much of a channel's audio was heard.
+  - **`@effect-uai/core/Pcm`**: `s16leToF32`, `f32ToS16le`, `f32leToS16le` (any byte offset) and `wholeSamples`, a stream operator that cuts on sample boundaries (its step, `splitSamples`, is exported for callers outside a stream).
+  - **Recipes**: voice-loop, realtime-voice-agent and camera-assistant run on live sessions; their config routes, tag bytes and worklet copies are gone.
+
+- b9dfc1d: Live sessions: one WebSocket carrying envelopes and binary media both ways.
+
+  - **`@effect-uai/ui/Frame`**: a text message is JSON (an envelope down, the app's message up), a binary message is media (a u16 channel, then the bytes). `Frame.sequence(streamId)` numbers events and passes media through.
+  - **Channels**: `channel-opened { channel, direction, mimeType, sampleRate?, channels? }` and `channel-closed` declare media formats on the stream, both what the server sends and what it expects from the client. `StreamView.channels` holds the open ones; a run's channels close with it.
+  - **`@effect-uai/ui/LiveSocket`**: `handle({ up, handler })` upgrades a route and runs `handler: (up) => Stream<Frame>` for the socket's lifetime; `run(socket, options)` does the same over any socket.
+  - **Client**: `Transport.socket(url)`, `Transport.live({ connect, up })` and `Atoms.live` (`state`, `connected`, `connect`, `send`, `disconnect`; media goes to a callback, never through atoms).
+  - **`run-stopped.reason`**: an optional short code, set by `Run.stopWhen(signal, { reason })`.
+  - **Recipes**: streaming transcription and streaming synthesis run on live sessions; their config routes and hand-written socket handlers are gone.
+
+- 6e034ec: Program streams: what a station, a generation queue or a dashboard needs from the ui package.
+
+  - **`@effect-uai/ui/StreamView`**: a fold over a whole session stream. Every run by id in start order, stream-scoped `data` entries by name and id, `media`, and `live`. Pure, idempotent on `seq`, typed by a contract, and a drop-in fold for `Atoms.session`.
+  - **`media` event**: audio, video or a file (core `FileSource`: url, base64 or bytes), replaced in place by `id`. `RunView` gains a `media` block. A provider's file `ref` does not fit, so a key-gated file cannot reach the browser by accident.
+  - **Several runs on one stream**: `Run.within(runId)` tags a run's events, `Run.streamScoped` tags events outside any run, and `Run.sequenceOwned(streamId)` numbers the merged stream once. `Run.sequence` is unchanged for a single run.
+  - **`PROTOCOL_VERSION` is 3**: older clients fail on the new event type. Client and server release together.
+  - **`@effect-uai/core/Job`**: `JobStateSchema(result, error)` puts a job's state on a wire; the app chooses how a failure is encoded.
+  - **Recipes**: the radio station runs on the server (a reload resumes at your track; generation stays one track ahead of the listener), and the TV station (`recipes-extras/tv-station`) is back on the ui package.
+
+- 67a8b64: Durable transports: `Transport.reconnect`, early ends as errors, hydrated sessions, SSE heartbeats.
+
+  - **Breaking:** `reconnect` moves from `sessionHttp` / `durableHttp` options to `Transport.reconnect(transport, options?)` (also `pipe(transport, Transport.reconnect(options))`). It takes any `Transport.session` / `Transport.durable`, WebSocket and RPC sources included, and resumes from the last `seq`. It retries only transient errors: a drop (`Client.Disconnected`), a timeout, a transport error, 408 / 429 / 5xx and an SSE `retry:` line, waiting at least the server's `Retry-After` / `retry:`. A 404, 401 or malformed frame ends the stream with that error instead of reconnecting forever. `while` adds the app's own transient errors, typed by the transport; `schedule` and `times` as in `HttpClient.retryTransient`. Default backoff: exponential from 500 ms, capped at 10 s, jittered. A durable `submit` is never retried.
+  - **Breaking:** a session stream that completes, or a durable run's stream that completes before its terminal, now fails with `Client.Disconnected` instead of completing quietly. The `open` / `resume` atom shows the failure and `ended(…, "disconnected")` runs.
+  - **Breaking:** `Transport.Durable` carries `submit`; `start` is `submit`, then `resume(streamId, 0)`.
+  - `Atoms.session` / `sessionThread`: `open({ streamId, after })` follows a stream from a position (a bare id still means from the start). `sessionThread({ initial })` starts from a thread loaded elsewhere; it sets the state only.
+  - `SseEncoding.heartbeat(interval)` interleaves SSE comments so proxies don't close an idle stream.
+  - `Client.resumable`'s `schedule` is optional: without one, an early end fails with `Disconnected` and nothing is retried.
+  - The `effect` peer range is `>=4.1.0 <5.0.0` (`HttpClient.isTransientError`).
+
 ## 0.19.1
 
 ### Patch Changes

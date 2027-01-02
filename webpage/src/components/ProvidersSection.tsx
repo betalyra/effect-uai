@@ -43,6 +43,8 @@ const providers: ReadonlyArray<Provider> = [
   { name: "CDP", href: "/browser/providers/cdp/" },
 ]
 
+export const providerCount = providers.length
+
 const requestUrl =
   "https://github.com/betalyra/effect-uai/issues/new?" +
   new URLSearchParams({
@@ -56,7 +58,7 @@ export default function ProvidersSection() {
       <div style={{ marginBottom: "2rem" }} className="flex items-baseline justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <h2 className="text-3xl font-bold tracking-tight text-foreground">
-            {providers.length} providers. Swap anytime.
+            {providerCount} providers. Swap anytime.
           </h2>
           <p className="max-w-2xl text-sm text-muted-foreground lg:text-base">
             Write against a shared interface and switch providers without touching your agent code.

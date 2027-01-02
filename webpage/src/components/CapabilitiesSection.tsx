@@ -116,7 +116,7 @@ const capabilities: ReadonlyArray<Capability> = [
   },
   {
     title: "Sandboxes",
-    description: "Run **model-written code** in isolated microVMs.",
+    description: "Run **model-written code** in isolation, on your machine or in the cloud.",
     href: "/sandboxes/",
     Icon: PiCube,
   },

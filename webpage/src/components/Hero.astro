@@ -4,6 +4,7 @@ import { docsData } from "@/lib/hero-data"
 import { cn } from "@/lib/utils"
 import { PiArrowRight, PiArrowSquareOut, PiPlayFill } from "react-icons/pi"
 import HeroCodePanel from "./HeroCodePanel.astro"
+import { providerCount } from "./ProvidersSection"
 import logoSvg from "@/assets/effect-uai-logo.svg?raw"
 
 const data = docsData(Astro.locals.starlightRoute)
@@ -17,7 +18,7 @@ const variantToButton = {
 
 const stats = [
   { value: "14", label: "capabilities" },
-  { value: "19", label: "providers" },
+  { value: `${providerCount}`, label: "providers" },
   { value: "40+", label: "recipes" },
   { value: "MIT", label: "license" },
 ]

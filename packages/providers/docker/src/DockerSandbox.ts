@@ -45,6 +45,7 @@ import {
   Option,
   Queue,
   Redacted,
+  Ref,
   Scope,
   Stream,
 } from "effect"
@@ -490,7 +491,9 @@ const adaptInstance = (sandbox: SdkSandbox): SandboxInstance => {
               ),
             )
       const startedAt = yield* Clock.currentTimeMillis
-      const state = { exited: false }
+      const exited = yield* Ref.make(false)
+      const killUnlessExited = (process: Process) =>
+        Effect.flatMap(Ref.get(exited), (done) => (done ? Effect.void : sendKill(process)))
       const process = yield* Effect.acquireRelease(
         Effect.tryPromise({
           try: () =>
@@ -500,8 +503,7 @@ const adaptInstance = (sandbox: SdkSandbox): SandboxInstance => {
             }),
           catch: mapError,
         }),
-        (started) =>
-          Effect.suspend(() => (state.exited ? Effect.void : Effect.ignore(sendKill(started)))),
+        (started) => Effect.ignore(killUnlessExited(started)),
       )
 
       const timedOut = yield* Deferred.make<never, SandboxError.SandboxError>()
@@ -536,14 +538,10 @@ const adaptInstance = (sandbox: SdkSandbox): SandboxInstance => {
 
       return {
         pid: process.pid ?? 0,
-        kill: Effect.suspend(() => (state.exited ? Effect.void : sendKill(process))),
+        kill: killUnlessExited(process),
         events: Stream.fromAsyncIterable(withoutReturn(attachment), mapError).pipe(
           Stream.mapAccumEffect(() => false, decodeEvent(startedAt)),
-          Stream.tap((event) =>
-            Effect.sync(() => {
-              if (event._tag === "Complete") state.exited = true
-            }),
-          ),
+          Stream.tap((event) => (event._tag === "Complete" ? Ref.set(exited, true) : Effect.void)),
           Stream.takeUntil((event) => event._tag === "Complete"),
           Stream.interruptWhen(Deferred.await(timedOut)),
         ),
@@ -553,23 +551,17 @@ const adaptInstance = (sandbox: SdkSandbox): SandboxInstance => {
   const collect = (request: CommonExecRequest) =>
     Effect.gen(function* () {
       const session = yield* open(request, "close")
-      const stdout: Array<Uint8Array> = []
-      const stderr: Array<Uint8Array> = []
-      const exit = { exitCode: 0, durationMs: 0 }
-      yield* Stream.runForEach(session.events, (event) =>
-        Effect.sync(() =>
-          ExecEvent.$match(event, {
-            Stdout: ({ chunk }) => void stdout.push(chunk),
-            Stderr: ({ chunk }) => void stderr.push(chunk),
-            Complete: ({ exitCode, durationMs }) =>
-              void Object.assign(exit, { exitCode, durationMs }),
-          }),
-        ),
-      )
+      const events = yield* Stream.runCollect(session.events)
+      const { exitCode, durationMs } = yield* Effect.fromOption(
+        A.findLast(events, ExecEvent.$is("Complete")),
+      ).pipe(Effect.mapError(() => execFailed(new Error("the command ended without an exit code"))))
+      const bytesOf = (tag: "Stdout" | "Stderr") =>
+        Buffer.concat(A.flatMap(events, (event) => (event._tag === tag ? [event.chunk] : [])))
       return {
-        ...exit,
-        stdout: new Uint8Array(Buffer.concat(stdout)),
-        stderr: Buffer.concat(stderr).toString("utf8"),
+        exitCode,
+        durationMs,
+        stdout: new Uint8Array(bytesOf("Stdout")),
+        stderr: bytesOf("Stderr").toString("utf8"),
       } satisfies BytesResult & { readonly durationMs: number }
     }).pipe(Effect.scoped)
 

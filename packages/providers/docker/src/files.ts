@@ -127,7 +127,7 @@ export const makeFiles = (run: RunBytes): SandboxFilesystem => {
       ),
     exists: (path) =>
       argumentPath(path).pipe(
-        Effect.flatMap((p) => run(script('[ -e "$1" ]', p))),
+        Effect.flatMap((p) => run(script('[ -e "$1" ] || [ -L "$1" ]', p))),
         Effect.filterOrFail(
           (result) => result.exitCode === 0 || result.exitCode === 1,
           (result) => failed("exists", path, result),

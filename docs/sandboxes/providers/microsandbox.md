@@ -232,17 +232,17 @@ Microsandbox-specific notes:
 
 ## Capabilities
 
-| Marker                     | Shipped | Notes                                                                                              |
-| -------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
-| `SandboxSnapshots`         | ✓       | Filesystem only, taken while the source runs; see [snapshots](#snapshots).                         |
-| `SandboxVolumes`           | ✓       | Named persistent volumes; `quotaBytes` rounded up to MiB.                                          |
-| `SandboxSecretInjection`   | ✓       | Request headers only; see [secrets](#secrets).                                                     |
-| `SandboxHostnameAllowlist` | ✓       | Turns on TLS inspection; see [network allowlist](#network-allowlist).                              |
-| `SandboxPauseResume`       | no      | `stop()` + `start()` resumes from disk, not RAM. Different semantics.                              |
-| `SandboxCustomImage`       | no      | OCI registry refs and snapshots only: no Dockerfile.                                               |
-| `SandboxPortExposure`      | no      | Ports forward at **create** time via the SDK's port mapping; runtime `exposePort` isn't supported. |
-| `SandboxKernelSession`     | no      | No Jupyter/REPL surface.                                                                           |
-| `SandboxPty`               | no      | Use `execStream` for byte-oriented IO.                                                             |
+| Marker                     | Shipped | Notes                                                                           |
+| -------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `SandboxSnapshots`         | ✓       | Filesystem only, taken while the source runs; see [snapshots](#snapshots).      |
+| `SandboxVolumes`           | ✓       | Named persistent volumes; `quotaBytes` rounded up to MiB.                       |
+| `SandboxSecretInjection`   | ✓       | Request headers only; see [secrets](#secrets).                                  |
+| `SandboxHostnameAllowlist` | ✓       | Turns on TLS inspection; see [network allowlist](#network-allowlist).           |
+| `SandboxPauseResume`       | no      | Not available yet. `attach` resumes a sandbox you paused with the SDK or `msb`. |
+| `SandboxCustomImage`       | no      | OCI registry refs and snapshots only: no Dockerfile.                            |
+| `SandboxPortExposure`      | no      | Microsandbox only maps ports at creation, which isn't available here yet.       |
+| `SandboxKernelSession`     | no      | No Jupyter/REPL surface.                                                        |
+| `SandboxPty`               | no      | Use `execStream` for byte-oriented IO.                                          |
 
 Calling `snapshot(from)` or `exposePort(instance, port)` against an
 unmarked layer is a **compile-time** error, not a runtime

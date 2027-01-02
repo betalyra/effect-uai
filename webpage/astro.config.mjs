@@ -38,6 +38,7 @@ export default defineConfig({
     "/embeddings/providers/responses": "/embeddings/providers/openai",
     "/recipes/hybrid-rag": "/recipes/agentic-search",
     "/recipes/decision-triage": "/recipes/ticket-triage",
+    "/sandboxes/providers/deno": "/sandboxes",
   },
   vite: {
     plugins: [tailwindcss()],
@@ -447,7 +448,6 @@ export default defineConfig({
                   label: "Microsandbox",
                   slug: "sandboxes/providers/microsandbox",
                 },
-                { label: "Deno", slug: "sandboxes/providers/deno" },
                 { label: "Docker", slug: "sandboxes/providers/docker" },
               ],
             },

@@ -11,7 +11,7 @@ workspace. Nothing in this tree is installed unless you opt in.
 
 - [`sandbox-code-interpreter/`](./sandbox-code-interpreter/) - you need an exact
   answer, not a plausible one; give the model Python and let it fix its own
-  mistakes. Needs the `msb` daemon.
+  mistakes. Needs the Microsandbox runtime.
 - [`agentic-search/`](./agentic-search/) - search that catches exact names and
   paraphrases both, given to an agent as a tool it can call again. Runs on one
   local file. Needs a native libsql binding.
@@ -32,8 +32,8 @@ pnpm -C recipes-extras/<name> install
 ./recipes-extras/<name>/node_modules/.bin/tsx recipes-extras/<name>/run.ts
 ```
 
-Each recipe's `README.md` lists its specific prerequisites (e.g. running
-the `msb` daemon for Microsandbox, hardware requirements, API keys).
+Each recipe's `README.md` lists its specific prerequisites (e.g. the
+Microsandbox runtime, hardware requirements, API keys).
 
 ## Why these flags
 

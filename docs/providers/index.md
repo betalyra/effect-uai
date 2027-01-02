@@ -58,7 +58,6 @@ typed questions in, a probability per answer out.
 | Provider                                           |                 Sandbox                 |           Browser            |
 | -------------------------------------------------- | :-------------------------------------: | :--------------------------: |
 | **Microsandbox**                                   | [✓](/sandboxes/providers/microsandbox/) |                              |
-| **Deno**                                           |     [✓](/sandboxes/providers/deno/)     |                              |
 | **Docker**                                         |    [✓](/sandboxes/providers/docker/)    |                              |
 | **CDP** (Chromium, obscura, hosted browser clouds) |                                         | [✓](/browser/providers/cdp/) |
 
@@ -228,14 +227,6 @@ JS-rendered pages turned into clean markdown or HTML.
 Isolated microVM sandboxes for running model-generated code.
 
 - Sandbox: [Microsandbox](/sandboxes/providers/microsandbox/)
-
-## Deno
-
-`@effect-uai/deno`
-
-Sandboxed code execution on the Deno runtime.
-
-- Sandbox: [Deno Sandbox](/sandboxes/providers/deno/)
 
 ## Docker
 

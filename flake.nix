@@ -22,7 +22,7 @@
           packages = [
             pkgs.nodejs_24
             pkgs.corepack # provides the pnpm version pinned in package.json
-            pkgs.deno # only needed for the deno integration-test suite
+            pkgs.deno # only needed to run recipes on Deno
             pkgs.bun
             pkgs.git
           ];

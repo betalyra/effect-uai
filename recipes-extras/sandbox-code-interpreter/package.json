@@ -15,7 +15,7 @@
     "@effect-uai/recipe-kit": "link:../../packages/recipe-kit",
     "@effect-uai/responses": "link:../../packages/providers/responses",
     "effect": "link:../../packages/core/node_modules/effect",
-    "microsandbox": "^0.6.12"
+    "microsandbox": "^0.8.7"
   },
   "devDependencies": {
     "@types/node": "^26.2.0",

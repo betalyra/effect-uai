@@ -9,7 +9,7 @@ import {
   type CommonCreateRequest,
   type CommonExecRequest,
   type ExecResult,
-  type ImageRef,
+  ImageRef,
   type NetworkPolicy,
   type CommonSpawnRequest,
   type ProcessHandle,
@@ -19,6 +19,7 @@ import {
   type SandboxService,
   SnapshotId,
   VolumeId,
+  type VolumeMount,
 } from "@effect-uai/core/Sandbox"
 import * as SandboxError from "@effect-uai/core/SandboxError"
 import * as Memory from "@effect-uai/core/Memory"
@@ -35,20 +36,23 @@ import {
   Random,
   Record,
   Redacted,
-  Result,
-  Schedule,
   Scope,
   Stream,
 } from "effect"
 import {
   type ExecHandle as MsbExecHandle,
   ExecTimeoutError,
+  NetworkPolicy as MsbNetworkPolicy,
   NetworkPolicyBuilder,
+  type RestoreBuilder as MsbRestoreBuilder,
   Sandbox as MsbSandbox,
+  SandboxAlreadyExistsError,
   SandboxNotFoundError,
   SandboxStillRunningError,
   Snapshot as MsbSnapshot,
+  SnapshotNotFoundError,
   Volume as MsbVolume,
+  VolumeNotFoundError,
   type ExecEvent as MsbExecEvent,
   type SandboxBuilder as MsbSandboxBuilder,
 } from "microsandbox"
@@ -58,12 +62,9 @@ const PROVIDER = "microsandbox"
 // ---------------------------------------------------------------------------
 // Provider-narrowed request types.
 //
-// Microsandbox's secret-injection wire only supports the default
-// `Authorization: Bearer <value>` header convention — there's no
-// per-secret custom header. We omit `header` on the typed surface
-// (row B / type-level narrowing); calls via the generic `Sandbox.create`
-// surface that set `header` are rejected at runtime (row D
-// `SandboxUnsupported`) — see the upcast adapter in `layer`.
+// Microsandbox swaps a placeholder wherever the guest puts it in a request
+// header, so there is no header to pick. `header` is omitted from the typed
+// surface and rejected at runtime on the generic one (see `upcastService`).
 // ---------------------------------------------------------------------------
 
 export type MicrosandboxBoundSecret = Omit<BoundSecret, "header">
@@ -85,7 +86,7 @@ export type MicrosandboxCreateRequest = Omit<CommonCreateRequest, "secrets"> & {
   /**
    * Stop any existing sandbox with the same name before creating.
    * `true` = `SIGTERM` with the SDK default grace; `{ graceMs }` =
-   * explicit grace before `SIGKILL`.
+   * explicit grace before `SIGKILL`. Not available with a snapshot image.
    */
   readonly replace?: boolean | { readonly graceMs: number }
   /**
@@ -129,19 +130,27 @@ const randomToken = Random.next.pipe(Effect.map((r) => r.toString(36).slice(2, 1
 
 const reasonOf = (e: unknown) => (e instanceof Error ? { reason: e.message } : {})
 
-const mapCreateError = (e: unknown): SandboxError.SandboxError =>
-  e instanceof SandboxStillRunningError
-    ? new SandboxError.SandboxAlreadyExists({
-        provider: PROVIDER,
-        id: e.message,
-      })
-    : e instanceof SandboxNotFoundError
-      ? new SandboxError.SandboxNotFound({ provider: PROVIDER, id: e.message })
-      : new SandboxError.SandboxCreateFailed({
-          provider: PROVIDER,
-          raw: e,
-          ...reasonOf(e),
-        })
+const createFailed = (e: unknown): SandboxError.SandboxError =>
+  new SandboxError.SandboxCreateFailed({ provider: PROVIDER, raw: e, ...reasonOf(e) })
+
+/** Maps failures of a create or lookup of `id`, a sandbox, snapshot or volume. */
+const mapLifecycleError =
+  (id: string) =>
+  (e: unknown): SandboxError.SandboxError =>
+    Match.value(e).pipe(
+      Match.whenOr(
+        Match.instanceOf(SandboxAlreadyExistsError),
+        Match.instanceOf(SandboxStillRunningError),
+        () => new SandboxError.SandboxAlreadyExists({ provider: PROVIDER, id }),
+      ),
+      Match.whenOr(
+        Match.instanceOf(SandboxNotFoundError),
+        Match.instanceOf(SnapshotNotFoundError),
+        Match.instanceOf(VolumeNotFoundError),
+        () => new SandboxError.SandboxNotFound({ provider: PROVIDER, id }),
+      ),
+      Match.orElse(createFailed),
+    )
 
 const mapExecError = (e: unknown): SandboxError.SandboxError =>
   e instanceof ExecTimeoutError
@@ -163,147 +172,100 @@ const mapFsError = (e: unknown): SandboxError.SandboxError =>
     ...reasonOf(e),
   })
 
-const mapLookupError =
-  (id: string) =>
-  (e: unknown): SandboxError.SandboxError =>
-    e instanceof SandboxNotFoundError
-      ? new SandboxError.SandboxNotFound({ provider: PROVIDER, id })
-      : mapCreateError(e)
-
 // ---------------------------------------------------------------------------
-// Stopping & post-kill DB sync.
-//
-// Empirically (spike + SDK 0.4.6; not re-verified on 0.6.x):
-// - `handle.connect()` + `live.stopAndWait()` resolves in 0ms on a
-//   non-owning connection — the VM keeps running. Useless.
-// - `handle.kill()` signals the runtime to terminate, but the DB row's
-//   `status` field only flips to "stopped" ~200ms later. Operations
-//   that re-read DB status (`MsbSandbox.remove`, `handle.snapshot`)
-//   reject during that window with a "still running" error.
-//
-// Rather than a fixed sleep (which over- and under-shoots), we kill
-// then retry the next operation on the transient race with exponential
-// backoff. Typical recovery: 1–3 retries (~50–350ms). Budget is 5
-// attempts ≈ 50+100+200+400+800 = 1.55s — plenty of margin for a
-// loaded host.
+// Lifecycle. Handles are bound to one sandbox identity, so an old handle never
+// touches a replacement that reused its name.
 // ---------------------------------------------------------------------------
 
-const settleSchedule = Schedule.exponential("50 millis")
-const SETTLE_RETRIES = 5
+const getHandle = (id: string) =>
+  Effect.tryPromise({ try: () => MsbSandbox.get(id), catch: mapLifecycleError(id) })
 
-/**
- * Microsandbox's post-kill DB sync window surfaces as "still running"
- * either via `SandboxStillRunningError` (mapped to `SandboxAlreadyExists`
- * by {@link mapCreateError}) or, for `handle.snapshot`, a generic
- * `MicrosandboxError` whose message contains "is not stopped" /
- * "still running" (mapped to `SandboxCreateFailed`).
- */
-const isPostKillRace = (e: SandboxError.SandboxError) =>
-  e._tag === "SandboxAlreadyExists" ||
-  (e._tag === "SandboxCreateFailed" &&
-    typeof e.reason === "string" &&
-    /still running|is not stopped/i.test(e.reason))
-
-const retryOnSettle = <A, R>(
-  effect: Effect.Effect<A, SandboxError.SandboxError, R>,
-): Effect.Effect<A, SandboxError.SandboxError, R> =>
-  Effect.retry(effect, {
-    schedule: settleSchedule,
-    times: SETTLE_RETRIES,
-    while: isPostKillRace,
-  })
-
-/** Force-kill a running sandbox. No-op if absent or already stopped. */
-const killRunning = (id: string) =>
+/** Force-stop and remove, in any state. Succeeds if the sandbox is already gone. */
+const destroyHandle = (msb: MsbSandbox) =>
   Effect.tryPromise({
-    try: () => MsbSandbox.get(id),
-    catch: mapLookupError(id),
-  }).pipe(
-    Effect.flatMap((handle) =>
-      handle.status === "running"
-        ? Effect.tryPromise({
-            try: () => handle.kill(),
-            catch: mapLookupError(id),
-          })
-        : Effect.void,
-    ),
-    Effect.catchTag("SandboxNotFound", () => Effect.void),
-  )
+    try: () => msb.destroy({ force: true }),
+    catch: mapLifecycleError(msb.name),
+  }).pipe(Effect.catchTag("SandboxNotFound", () => Effect.void))
 
-/** Stop + remove. Idempotent — `SandboxNotFound` is treated as success. */
 const destroyById = (id: SandboxId) =>
-  killRunning(id).pipe(
-    Effect.andThen(
-      retryOnSettle(
-        Effect.tryPromise({
-          try: () => MsbSandbox.remove(id),
-          catch: mapLookupError(id),
-        }),
-      ),
-    ),
+  getHandle(id).pipe(
+    Effect.flatMap(destroyHandle),
     Effect.catchTag("SandboxNotFound", () => Effect.void),
   )
 
+/** A handle that started a stopped sandbox owns that run and would stop it on release. */
+const disown = (msb: MsbSandbox) =>
+  Effect.suspend(() =>
+    msb.ownsLifecycle
+      ? Effect.tryPromise({ try: () => msb.detach(), catch: mapLifecycleError(msb.name) })
+      : Effect.void,
+  )
+
+/** `ensureRunning` connects to a live sandbox and starts a stopped one; a paused one needs `resume`. */
+const wake = (msb: MsbSandbox) =>
+  Effect.tryPromise({ try: () => msb.status(), catch: mapLifecycleError(msb.name) }).pipe(
+    Effect.flatMap((status) =>
+      Effect.tryPromise({
+        try: () => (status === "paused" ? msb.resume() : msb.ensureRunning()),
+        catch: mapLifecycleError(msb.name),
+      }),
+    ),
+  )
+
 // ---------------------------------------------------------------------------
-// Builder pipeline — a `Step` is a pure builder→builder transformation.
-// The create flow folds an array of Steps through the initial builder.
+// Builder pipeline. A `Step` is a builder→builder transformation; the create
+// and restore flows each fold their Steps through the initial builder.
 // ---------------------------------------------------------------------------
 
-type Step = (b: MsbSandboxBuilder) => MsbSandboxBuilder
+type Step<B> = (b: B) => B
 
-const noop: Step = (b) => b
+const noop = <B>(b: B): B => b
 
-const when = <A>(value: A | undefined, step: (a: A) => Step): Step =>
+const when = <A, B>(value: A | undefined, step: (a: A) => Step<B>): Step<B> =>
   value === undefined ? noop : step(value)
 
+const fold = <B>(initial: B, steps: ReadonlyArray<Step<B>>): B =>
+  Arr.reduce(steps, initial, (b, step) => step(b))
+
 // ---------------------------------------------------------------------------
-// ImageRef → Step. Snapshots / registry honored; Default falls through
-// to the layer's `defaultImage`; Dockerfile is unsupported.
+// ImageRef → bootable source. `Default` resolves to the layer's
+// `defaultImage`; Dockerfile is unsupported.
 // ---------------------------------------------------------------------------
 
-const imageStep =
-  (defaultImage: string | undefined) =>
-  (image: ImageRef | undefined): Effect.Effect<Step, SandboxError.SandboxError> => {
-    const fromDefault: Effect.Effect<Step, SandboxError.SandboxError> =
+type BootSource = Extract<ImageRef, { readonly _tag: "Registry" | "Snapshot" }>
+
+const unsupported = (capability: string, reason: string) =>
+  Effect.fail(new SandboxError.SandboxUnsupported({ provider: PROVIDER, capability, reason }))
+
+const resolveSource = (
+  image: ImageRef | undefined,
+  defaultImage: string | undefined,
+): Effect.Effect<BootSource, SandboxError.SandboxError> =>
+  Match.value(image ?? ImageRef.Default()).pipe(
+    Match.withReturnType<Effect.Effect<BootSource, SandboxError.SandboxError>>(),
+    Match.tag("Default", () =>
       defaultImage === undefined
-        ? Effect.fail(
-            new SandboxError.SandboxUnsupported({
-              provider: PROVIDER,
-              capability: "image",
-              reason:
-                "microsandbox requires an image — pass `image` on the request or set `defaultImage` on the layer config",
-            }),
+        ? unsupported(
+            "image",
+            "microsandbox requires an image: pass `image` on the request or set `defaultImage` on the layer config",
           )
-        : Effect.succeed((b) => b.image(defaultImage))
-
-    if (image === undefined) return fromDefault
-
-    return Match.value(image).pipe(
-      Match.tag("Default", () => fromDefault),
-      Match.tag("Registry", ({ ref }): Effect.Effect<Step, SandboxError.SandboxError> =>
-        Effect.succeed((b) => b.image(ref)),
-      ),
-      Match.tag("Snapshot", ({ id }): Effect.Effect<Step, SandboxError.SandboxError> =>
-        Effect.succeed((b) => b.fromSnapshot(id)),
-      ),
-      Match.tag("Dockerfile", (): Effect.Effect<Step, SandboxError.SandboxError> =>
-        Effect.fail(
-          new SandboxError.SandboxUnsupported({
-            provider: PROVIDER,
-            capability: "image",
-            reason: "microsandbox accepts OCI registry refs or snapshots, not Dockerfiles",
-          }),
-        ),
-      ),
-      Match.exhaustive,
-    )
-  }
+        : Effect.succeed(ImageRef.Registry({ ref: defaultImage })),
+    ),
+    Match.tag("Registry", "Snapshot", (source) => Effect.succeed(source)),
+    Match.tag("Dockerfile", () =>
+      unsupported("image", "microsandbox accepts OCI registry refs or snapshots, not Dockerfiles"),
+    ),
+    Match.exhaustive,
+  )
 
 // ---------------------------------------------------------------------------
 // NetworkPolicy → Step. CIDRs and hostnames both honored.
 // ---------------------------------------------------------------------------
 
-const buildPolicy = (hosts: ReadonlyArray<string>, cidrs: ReadonlyArray<string>) => {
+const buildPolicy = ({
+  hosts = [],
+  cidrs = [],
+}: Extract<NetworkPolicy, { readonly _tag: "Allowlist" }>) => {
   const withHosts = Arr.reduce(hosts, new NetworkPolicyBuilder().defaultDeny(), (pb, host) =>
     pb.rule((rb) => rb.egress().allowDomain(host)),
   )
@@ -312,16 +274,26 @@ const buildPolicy = (hosts: ReadonlyArray<string>, cidrs: ReadonlyArray<string>)
   )
 }
 
-const networkStep = (policy: NetworkPolicy): Step =>
+const networkStep = (policy: NetworkPolicy): Step<MsbSandboxBuilder> =>
   Match.value(policy).pipe(
-    Match.tag("Open", (): Step => noop),
-    Match.tag("Blocked", (): Step => (b) => b.disableNetwork()),
-    Match.tag(
-      "Allowlist",
-      ({ hosts, cidrs }): Step =>
-        (b) =>
-          b.network((n) => n.policyFromBuilder(buildPolicy(hosts ?? [], cidrs ?? []))),
-    ),
+    Match.withReturnType<Step<MsbSandboxBuilder>>(),
+    Match.tag("Open", () => noop),
+    Match.tag("Blocked", () => (b) => b.disableNetwork()),
+    Match.tag("Allowlist", (allowlist) => (b) => {
+      const filtered = b.network((n) => n.policy(buildPolicy(allowlist)))
+      // HTTPS allowed only by hostname is denied unless the proxy can read the request's host.
+      return Arr.isReadonlyArrayNonEmpty(allowlist.hosts ?? []) ? filtered.interceptTls() : filtered
+    }),
+    Match.exhaustive,
+  )
+
+/** A snapshot can carry its source's policy, so `Open` sets the default policy explicitly. */
+const restoreNetworkStep = (policy: NetworkPolicy): Step<MsbRestoreBuilder> =>
+  Match.value(policy).pipe(
+    Match.withReturnType<Step<MsbRestoreBuilder>>(),
+    Match.tag("Open", () => (b) => b.networkPolicy(MsbNetworkPolicy.fromProfiles(["public"]))),
+    Match.tag("Blocked", () => (b) => b.disableNetwork()),
+    Match.tag("Allowlist", (allowlist) => (b) => b.networkPolicy(buildPolicy(allowlist))),
     Match.exhaustive,
   )
 
@@ -330,27 +302,23 @@ const networkStep = (policy: NetworkPolicy): Step =>
 // the create pipeline reduces them through the builder.
 // ---------------------------------------------------------------------------
 
+/** Every scope is spelled out so an SDK default can't widen where the real value goes. */
 const secretStep =
-  (secret: {
-    readonly name: string
-    readonly value: Redacted.Redacted<string>
-    readonly hosts: ReadonlyArray<string>
-  }): Step =>
+  (secret: MicrosandboxBoundSecret): Step<MsbSandboxBuilder> =>
   (b) =>
     b.secret((sb) =>
       Arr.reduce(
         secret.hosts,
         sb.env(secret.name).value(Redacted.value(secret.value)),
-        (acc, host) => acc.allowHost(host),
-      ).injectHeaders(true),
+        (acc, host) => acc.allow(host),
+      )
+        .requireTlsIdentity(true)
+        .substituteInHeaders(true)
+        .substituteInQuery(false)
+        .substituteInBody(false),
     )
 
-const volumeStep =
-  (vol: { readonly id: VolumeId; readonly mountPath: string; readonly readonly?: boolean }): Step =>
-  (b) =>
-    b.volume(vol.mountPath, (m) => (vol.readonly ? m.named(vol.id).readonly() : m.named(vol.id)))
-
-const replaceStep = (replace: MicrosandboxCreateRequest["replace"]): Step =>
+const replaceStep = (replace: MicrosandboxCreateRequest["replace"]): Step<MsbSandboxBuilder> =>
   replace === true
     ? (b) => b.replace()
     : typeof replace === "object"
@@ -358,8 +326,45 @@ const replaceStep = (replace: MicrosandboxCreateRequest["replace"]): Step =>
       : noop
 
 // ---------------------------------------------------------------------------
-// argv splitter — string is run via shell semantics by the SDK, array
-// is direct argv. Empty argv is a typed error.
+// Steps shared by create and restore.
+// ---------------------------------------------------------------------------
+
+type DestinationBuilder<B> = {
+  readonly cpus: (n: number) => B
+  readonly memory: (mib: number) => B
+  readonly workdir: (path: string) => B
+  readonly user: (user: string) => B
+  readonly maxDurationSeconds: (secs: number) => B
+  readonly idleTimeoutSeconds: (secs: number) => B
+  readonly envs: (vars: Record<string, string>) => B
+  readonly volume: (guest: string, configure: Parameters<MsbSandboxBuilder["volume"]>[1]) => B
+}
+
+const wholeSeconds = (d: Duration.Input) =>
+  Math.ceil(Duration.toMillis(Duration.fromInputUnsafe(d)) / 1000)
+
+const volumeStep =
+  <B extends DestinationBuilder<B>>(vol: VolumeMount): Step<B> =>
+  (b) =>
+    b.volume(vol.mountPath, (m) => (vol.readonly ? m.named(vol.id).readonly() : m.named(vol.id)))
+
+const destinationSteps = <B extends DestinationBuilder<B>>(
+  request: MicrosandboxCreateRequest,
+): ReadonlyArray<Step<B>> => [
+  when(request.cpus, (n) => (b) => b.cpus(n)),
+  when(request.memory, (m) => (b) => b.memory(Math.ceil(Memory.toBytes(m) / (1024 * 1024)))),
+  when(request.workdir, (p) => (b) => b.workdir(p)),
+  when(request.user, (u) => (b) => b.user(u)),
+  when(request.maxDuration, (d) => (b) => b.maxDurationSeconds(wholeSeconds(d))),
+  when(request.idleTimeout, (d) => (b) => b.idleTimeoutSeconds(wholeSeconds(d))),
+  when(request.timeout, (d) => (b) => b.maxDurationSeconds(wholeSeconds(d))),
+  when(request.env, (env) => (b) => b.envs({ ...env })),
+  ...Arr.map(request.volumes ?? [], (vol) => volumeStep<B>(vol)),
+]
+
+// ---------------------------------------------------------------------------
+// argv splitter. A string runs through the guest's `sh`, an array is direct
+// argv. Empty argv is a typed error.
 // ---------------------------------------------------------------------------
 
 const argv = (
@@ -369,7 +374,7 @@ const argv = (
   SandboxError.SandboxError
 > =>
   typeof cmd === "string"
-    ? Effect.succeed({ cmd, args: [] as ReadonlyArray<string> })
+    ? Effect.succeed({ cmd: "sh", args: ["-c", cmd] })
     : Option.match(Arr.head(cmd), {
         onNone: () =>
           Effect.fail(
@@ -412,7 +417,9 @@ const execConfigure =
     const withTimeout =
       request.timeout === undefined
         ? withEnv
-        : withEnv.timeout(Duration.toMillis(Duration.fromInputUnsafe(request.timeout)))
+        : withEnv.timeoutMilliseconds(
+            Math.ceil(Duration.toMillis(Duration.fromInputUnsafe(request.timeout))),
+          )
     if (request.stdin === undefined) return withTimeout
     if (stdinIsStream(request.stdin)) return withTimeout.stdinPipe()
     return withTimeout.stdinBytes(toBuffer(request.stdin))
@@ -603,62 +610,70 @@ const adaptInstance = (msb: MsbSandbox): SandboxInstance => {
 // Service factory
 // ---------------------------------------------------------------------------
 
+/** Dropping either field silently would lose a secret binding or keep the wrong sandbox. */
+const rejectOnRestore = (request: MicrosandboxCreateRequest) =>
+  Effect.gen(function* () {
+    if (Arr.isReadonlyArrayNonEmpty(request.secrets ?? []))
+      yield* unsupported(
+        "secrets",
+        "microsandbox can't bind secrets to a sandbox restored from a snapshot; boot from a registry image instead",
+      )
+    if (request.replace !== undefined && request.replace !== false)
+      yield* unsupported(
+        "replace",
+        "microsandbox can't replace a sandbox while restoring a snapshot; destroy the existing one first",
+      )
+  })
+
 const buildService = (config: MicrosandboxConfig): MicrosandboxSandboxService => {
-  const resolveImageStep = imageStep(config.defaultImage)
+  // Setters validate eagerly and throw, so folding is part of the fallible step.
+  const createFromImage = (ref: string, request: MicrosandboxCreateRequest, name: string) =>
+    Effect.try({
+      try: () =>
+        fold(
+          MsbSandbox.builder(name)
+            .image(ref)
+            .detached(request.detached === true),
+          [
+            ...destinationSteps<MsbSandboxBuilder>(request),
+            when(request.network, networkStep),
+            ...Arr.map(request.secrets ?? [], secretStep),
+            replaceStep(request.replace),
+          ],
+        ),
+      catch: mapLifecycleError(name),
+    }).pipe(
+      Effect.flatMap((builder) =>
+        Effect.tryPromise({ try: () => builder.create(), catch: mapLifecycleError(name) }),
+      ),
+    )
+
+  const restoreSnapshot = (sid: SnapshotId, request: MicrosandboxCreateRequest, name: string) => {
+    const mapError = (e: unknown) =>
+      mapLifecycleError(e instanceof SnapshotNotFoundError ? sid : name)(e)
+    return Effect.try({
+      try: () =>
+        fold(MsbSandbox.restore(sid).name(name), [
+          ...destinationSteps<MsbRestoreBuilder>(request),
+          when(request.network, restoreNetworkStep),
+        ]),
+      catch: mapError,
+    }).pipe(
+      Effect.flatMap((builder) =>
+        Effect.tryPromise({ try: () => builder.restore(), catch: mapError }),
+      ),
+    )
+  }
 
   const acquireSandbox = (request: MicrosandboxCreateRequest, name: string) =>
-    Effect.gen(function* () {
-      const img = yield* resolveImageStep(request.image)
-
-      const steps: ReadonlyArray<Step> = [
-        img,
-        when(request.cpus, (n) => (b) => b.cpus(n)),
-        when(request.memory, (m) => (b) => b.memory(Math.ceil(Memory.toBytes(m) / (1024 * 1024)))),
-        when(request.workdir, (p) => (b) => b.workdir(p)),
-        when(request.user, (u) => (b) => b.user(u)),
-        when(
-          request.maxDuration,
-          (d) => (b) =>
-            b.maxDuration(Math.ceil(Duration.toMillis(Duration.fromInputUnsafe(d)) / 1000)),
-        ),
-        when(
-          request.idleTimeout,
-          (d) => (b) =>
-            b.idleTimeout(Math.ceil(Duration.toMillis(Duration.fromInputUnsafe(d)) / 1000)),
-        ),
-        when(
-          request.timeout,
-          (t) => (b) =>
-            b.maxDuration(Math.ceil(Duration.toMillis(Duration.fromInputUnsafe(t)) / 1000)),
-        ),
-        when(request.env, (env) => (b) => b.envs(env)),
-        when(request.network, networkStep),
-        ...Arr.map(request.secrets ?? [], secretStep),
-        ...Arr.map(request.volumes ?? [], volumeStep),
-        replaceStep(request.replace),
-      ]
-
-      const built = Arr.reduce(steps, MsbSandbox.builder(name), (b, step) => step(b))
-      return yield* Effect.tryPromise({
-        try: () => (request.detached ? built.detached(true) : built).create(),
-        catch: mapCreateError,
-      })
-    })
-
-  // Attach picks the right resume path: `connect()` for an already-
-  // running (e.g. detached) sandbox, `startDetached()` for a stopped
-  // one. Plain `MsbSandbox.start(id)` rejects on running sandboxes,
-  // which breaks the detached-survives-scope-close flow.
-  const acquireAttached = (id: SandboxId) =>
-    Effect.tryPromise({
-      try: () => MsbSandbox.get(id),
-      catch: mapLookupError(id),
-    }).pipe(
-      Effect.flatMap((handle) =>
-        Effect.tryPromise({
-          try: handle.status === "running" ? () => handle.connect() : () => handle.startDetached(),
-          catch: mapLookupError(id),
-        }),
+    resolveSource(request.image, config.defaultImage).pipe(
+      Effect.flatMap((source) =>
+        source._tag === "Registry"
+          ? createFromImage(source.ref, request, name)
+          : Effect.andThen(
+              rejectOnRestore(request),
+              Effect.suspend(() => restoreSnapshot(source.id, request, name)),
+            ),
       ),
     )
 
@@ -666,21 +681,18 @@ const buildService = (config: MicrosandboxConfig): MicrosandboxSandboxService =>
     create: (request) =>
       Effect.gen(function* () {
         const token = yield* randomToken
-        const name = SandboxId(request.name ?? `eff-uai-${token}`)
-        const detached = request.detached === true
-        // Detached sandboxes outlive the scope — finalizer skips
-        // teardown and the user calls `destroy(id)` explicitly.
-        const msb = yield* Effect.acquireRelease(acquireSandbox(request, name), () =>
-          detached ? Effect.void : Effect.ignore(destroyById(name)),
+        const name = request.name ?? `eff-uai-${token}`
+        const msb = yield* Effect.acquireRelease(acquireSandbox(request, name), (handle) =>
+          Effect.ignore(request.detached === true ? disown(handle) : destroyHandle(handle)),
         )
         return adaptInstance(msb)
       }),
 
+    // An exec after an idle stop restarts the sandbox under this handle, so
+    // ownership is dropped again on scope close.
     attach: (id) =>
-      Effect.acquireRelease(
-        acquireAttached(id),
-        // Detach on scope close — do NOT stop.
-        () => Effect.void,
+      Effect.acquireRelease(getHandle(id).pipe(Effect.tap(wake), Effect.tap(disown)), (handle) =>
+        Effect.ignore(disown(handle)),
       ).pipe(Effect.map(adaptInstance)),
 
     // `list()` is paginated from 0.6 on; walk the cursor so the
@@ -694,7 +706,7 @@ const buildService = (config: MicrosandboxConfig): MicrosandboxSandboxService =>
             cursor === undefined
               ? MsbSandbox.list()
               : MsbSandbox.listWith((l) => l.cursor(cursor as string)),
-          catch: mapCreateError,
+          catch: createFailed,
         })
         refs.push(
           ...Arr.map(page.sandboxes, (h): SandboxRef => ({ id: SandboxId(h.name), name: h.name })),
@@ -707,67 +719,36 @@ const buildService = (config: MicrosandboxConfig): MicrosandboxSandboxService =>
     destroy: destroyById,
 
     snapshots: {
-      // Microsandbox requires the source sandbox to be stopped before
-      // snapshotting. We must also flush root-FS writes BEFORE stop:
-      // SDK 0.4.6's stop path races the guest poweroff and `fs().write`
-      // data sitting in page cache never reaches the upper.ext4, so we
-      // call `sync` via exec first. The upstream fix (microsandbox#746)
-      // should be in 0.6.x; drop this `flush` step once a live snapshot
-      // run confirms it.
-      //
-      // `SandboxHandle.snapshot(name)` registers the artifact in the
-      // DB index (visible to `Snapshot.list` / `msb snapshot list` /
-      // `fromSnapshot(name)`); `Snapshot.builder` skips that, so we
-      // go through the handle. The handle's `inner.status` is read at
-      // fetch time, so we re-`get` AFTER the stop has settled.
+      // `SnapshotId` is the name of a snapshot group holding one checkpoint.
+      // A group keeps its name until the whole group is removed, so `destroy`
+      // removes the group rather than the checkpoint.
       create: (from, name) =>
         Effect.gen(function* () {
           const token = yield* randomToken
-          const snapName = name ?? `eff-uai-snap-${token}`
-          yield* Effect.ignore(from.exec({ cmd: ["sync"] }))
-          yield* killRunning(from.id)
-          // Re-`get` per attempt: `SandboxHandle.status` is snapshotted
-          // at fetch time, so a stale handle would keep failing even
-          // after the DB lands the "stopped" status.
-          yield* retryOnSettle(
-            Effect.tryPromise({
-              try: () => MsbSandbox.get(from.id),
-              catch: mapLookupError(from.id),
-            }).pipe(
-              Effect.flatMap((handle) =>
-                Effect.tryPromise({
-                  try: () => handle.snapshot(snapName),
-                  catch: mapCreateError,
-                }),
-              ),
-            ),
-          )
-          return SnapshotId(snapName)
+          const source = yield* getHandle(from.id)
+          const { snapshot } = yield* Effect.tryPromise({
+            try: () => source.snapshot(name ?? `eff-uai-snap-${token}`),
+            catch: mapLifecycleError(from.id),
+          })
+          return SnapshotId(snapshot.name)
         }),
       destroy: (sid) =>
         Effect.tryPromise({
           try: () => MsbSnapshot.get(sid),
-          catch: mapLookupError(sid),
+          catch: mapLifecycleError(sid),
         }).pipe(
-          Effect.flatMap((h) =>
+          Effect.flatMap((group) =>
             Effect.tryPromise({
-              try: () => h.remove(),
-              catch: mapLookupError(sid),
+              try: () => group.remove(),
+              catch: mapLifecycleError(sid),
             }),
           ),
+          Effect.asVoid,
         ),
       list: Effect.tryPromise({
         try: () => MsbSnapshot.list(),
-        catch: mapCreateError,
-      }).pipe(
-        Effect.map(
-          Arr.filterMap((h) =>
-            h.name === null
-              ? Result.failVoid
-              : Result.succeed({ id: SnapshotId(h.name), name: h.name }),
-          ),
-        ),
-      ),
+        catch: createFailed,
+      }).pipe(Effect.map(Arr.map((group) => ({ id: SnapshotId(group.name), name: group.name })))),
     },
 
     volumes: {
@@ -779,17 +760,17 @@ const buildService = (config: MicrosandboxConfig): MicrosandboxSandboxService =>
             : builder.quota(Math.ceil(options.quotaBytes / (1024 * 1024)))
         return Effect.tryPromise({
           try: () => sized.create(),
-          catch: mapCreateError,
+          catch: createFailed,
         }).pipe(Effect.map((vol) => VolumeId(vol.name)))
       },
       destroy: (vid) =>
         Effect.tryPromise({
           try: () => MsbVolume.remove(vid),
-          catch: mapLookupError(vid),
+          catch: mapLifecycleError(vid),
         }),
       list: Effect.tryPromise({
         try: () => MsbVolume.list(),
-        catch: mapCreateError,
+        catch: createFailed,
       }).pipe(Effect.map(Arr.map((h) => ({ id: VolumeId(h.name), name: h.name })))),
     },
 
@@ -824,7 +805,7 @@ const buildService = (config: MicrosandboxConfig): MicrosandboxSandboxService =>
  *   policy layer (TLS-edge inspection / DNS filtering).
  * - {@link SandboxSecretInjection} — `.secret(...)` placeholder
  *   substitution; the real value never enters the guest.
- * - {@link SandboxSnapshots} — `Snapshot.builder(sourceSandbox)`.
+ * - {@link SandboxSnapshots}: live disk capture, restored as a new sandbox.
  * - {@link SandboxVolumes} — `Volume.builder(name)`.
  *
  * NOT shipped (calling those helpers fails at compile time):
@@ -853,7 +834,7 @@ const rejectCustomHeader = (
           provider: PROVIDER,
           capability: "BoundSecret.header",
           reason:
-            "microsandbox always injects secrets as `Authorization: Bearer <value>` — custom headers aren't supported. Use the narrowed `MicrosandboxSandbox.create` surface, which omits this field.",
+            "microsandbox can't inject a header itself: send the placeholder env var in the header you need and the real value is swapped in. Use the narrowed `MicrosandboxSandbox.create` surface, which omits this field.",
         }),
       )
 

@@ -9,7 +9,6 @@
       "@effect-uai/browser",
       "@effect-uai/chat-completions",
       "@effect-uai/core",
-      "@effect-uai/deno",
       "@effect-uai/discord",
       "@effect-uai/elevenlabs",
       "@effect-uai/exa",

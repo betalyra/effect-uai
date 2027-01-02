@@ -109,7 +109,6 @@ fallback, see the [docs](#docs--learn) or the
 | [`@effect-uai/browser`](./packages/providers/browser)                   | Generic Chrome DevTools Protocol browser provider. Drive a real page as a tool.                                                                                                                                                                                                                                                                               |
 | [`@effect-uai/mcp`](./packages/providers/mcp)                           | Model Context Protocol client. Any MCP server's tools become an ordinary `Toolkit`.                                                                                                                                                                                                                                                                           |
 | [`@effect-uai/microsandbox`](./packages/providers/microsandbox)         | Local Firecracker microVM sandboxes via [microsandbox](https://github.com/microsandbox/microsandbox). Run untrusted code in isolation.                                                                                                                                                                                                                        |
-| [`@effect-uai/deno`](./packages/providers/deno)                         | Hosted Firecracker microVM sandboxes on [Deno Deploy](https://docs.deno.com/deploy/). No local infra to run.                                                                                                                                                                                                                                                  |
 | [`@effect-uai/telegram`](./packages/providers/telegram)                 | Telegram `Messenger`: your agent as a bot over the Bot API. DMs, group mentions and commands in, streamed HTML replies, media and reactions out. Long-polling, no SDK.                                                                                                                                                                                        |
 | [`@effect-uai/discord`](./packages/providers/discord)                   | Discord `Messenger`: one gateway websocket plus the v10 REST API. DMs, mentions, threads and buttons in, streamed markdown replies, media and reactions out. No discord.js.                                                                                                                                                                                   |
 | [`@effect-uai/slack`](./packages/providers/slack)                       | Slack `Messenger`: Socket Mode plus the Web API. Mentions, DMs, slash commands and buttons in, streamed markdown replies in a thread, files and reactions out. No Bolt.                                                                                                                                                                                       |
@@ -148,7 +147,6 @@ what you actually use.
 │       ├── browser/           # @effect-uai/browser - CDP browser control
 │       ├── mcp/               # @effect-uai/mcp - MCP client
 │       ├── microsandbox/      # @effect-uai/microsandbox - local sandboxes
-│       ├── deno/              # @effect-uai/deno - hosted sandboxes
 │       ├── telegram/          # @effect-uai/telegram - Messenger over the Bot API
 │       ├── discord/           # @effect-uai/discord - Messenger over gateway + REST
 │       └── slack/             # @effect-uai/slack - Messenger over Socket Mode + Web API
@@ -208,7 +206,7 @@ LLM_API_KEY=... pnpm tsx recipes/basic-usage/run.ts \
 
 This repo ships a `flake.nix` that provides a dev shell with the exact
 toolchain CI uses - Node 24, the pinned pnpm version (via corepack), and
-Deno for the integration tests. It is **100% optional**: if you already
+Deno for running recipes on it. It is **100% optional**: if you already
 have Node and pnpm installed, ignore this entirely and use the commands
 above.
 

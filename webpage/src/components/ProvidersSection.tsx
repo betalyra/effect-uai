@@ -3,7 +3,6 @@ import { PiArrowRight, PiPlus } from "react-icons/pi"
 import { RiOpenaiFill, RiSlackFill } from "react-icons/ri"
 import {
   SiAnthropic,
-  SiDeno,
   SiDiscord,
   SiElevenlabs,
   SiGooglegemini,
@@ -30,7 +29,6 @@ const providers: ReadonlyArray<Provider> = [
   { name: "Telegram", href: "/messenger/providers/telegram/", Icon: SiTelegram },
   { name: "Perplexity", href: "/search/providers/perplexity/", Icon: SiPerplexity },
   { name: "ElevenLabs", href: "/speech/providers/elevenlabs/", Icon: SiElevenlabs },
-  { name: "Deno", href: "/sandboxes/providers/deno/", Icon: SiDeno },
   { name: "Fal", href: "/image-generation/providers/fal/" },
   { name: "Firecrawl", href: "/web-reading/providers/firecrawl/" },
   { name: "Exa", href: "/search/providers/exa/" },

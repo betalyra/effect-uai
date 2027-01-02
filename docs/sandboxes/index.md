@@ -322,10 +322,9 @@ not by every provider that has snapshots.
 
 ## Provider matrix
 
-| Provider     | Snapshots          | Volumes        | Secrets | Hostname allowlist | Pause/Resume | Custom image | Port exposure         |
-| ------------ | ------------------ | -------------- | ------- | ------------------ | ------------ | ------------ | --------------------- |
-| Microsandbox | ✓                  | ✓              | ✓       | ✓                  | no           | no           | no (create-time only) |
-| Deno Sandbox | ◐ (volume-derived) | ✓ (`ord` only) | ✓       | ✓ (no CIDRs)       | no           | no           | ✓                     |
+| Provider     | Snapshots | Volumes | Secrets | Hostname allowlist | Pause/Resume | Custom image | Port exposure         |
+| ------------ | --------- | ------- | ------- | ------------------ | ------------ | ------------ | --------------------- |
+| Microsandbox | ✓         | ✓       | ✓       | ✓                  | no           | no           | no (create-time only) |
 
 More providers (Vercel, E2B, Modal, Cloudflare, Daytona) land as
 their adapters ship; the matrix grows downward, not the API surface.
@@ -348,6 +347,3 @@ Wire up an adapter:
 - **[Microsandbox](/sandboxes/providers/microsandbox/)**: local
   microVM runtime, no API key, runs against the `msb` daemon on your
   machine.
-- **[Deno Sandbox](/sandboxes/providers/deno/)**: cloud microVM on
-  the Deno Deploy edge with sub-second boot, hostname-allowlist
-  egress, proxy-injected secrets, and public preview URLs.

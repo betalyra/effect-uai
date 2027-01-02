@@ -111,14 +111,16 @@ that makes self-correction possible.
 
 ## Run it
 
-You'll need the `msb` daemon running (`npx microsandbox install` once,
-then `msb server start`) on Linux/KVM or macOS/Apple Silicon, plus an
-API key for one of `ANTHROPIC_API_KEY` (default), `OPENAI_API_KEY`, or
-`GOOGLE_API_KEY`.
+You'll need Linux/KVM or macOS/Apple Silicon, plus an API key for one of
+`ANTHROPIC_API_KEY` (default), `OPENAI_API_KEY`, or `GOOGLE_API_KEY`.
 
 ```sh
 # install once
 pnpm -C recipes-extras/sandbox-code-interpreter install
+
+# install the microsandbox runtime once (into ~/.microsandbox)
+(cd recipes-extras/sandbox-code-interpreter &&
+  node --input-type=module -e 'import { ensureRuntime } from "microsandbox"; await ensureRuntime()')
 
 # run (pass --provider openai|google to switch)
 ANTHROPIC_API_KEY=sk-... \

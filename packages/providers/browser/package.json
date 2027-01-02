@@ -50,7 +50,7 @@
   "dependencies": {},
   "devDependencies": {
     "@effect-uai/core": "workspace:*",
-    "devtools-protocol": "^0.0.1651496",
+    "devtools-protocol": "^0.0.1783413",
     "effect": "catalog:",
     "typescript": "catalog:"
   },
